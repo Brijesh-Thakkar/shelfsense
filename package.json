@@ -1,0 +1,11 @@
+{
+  "name": "shelfsense",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Workspace root: shared development tools only, never published",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=26.15.1 <27"
+  }
+}
