@@ -1,0 +1,10 @@
+[project]
+name = "shelfsense-api"
+version = "0.0.0"
+description = "ShelfSense HTTP API, which must never install training libraries"
+requires-python = ">=3.15,<3.16"
+dependencies = []
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15"]
+build-backend = "uv_build"
