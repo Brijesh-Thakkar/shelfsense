@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, test } from "vitest";
 const eslint = new ESLint({ cwd: `${import.meta.dirname}/..` });
 
 // Type-aware rules need a file that a tsconfig includes, so borrow the path of a real one.
-const FILES = ["web/src/App.tsx"];
+const FILES = ["web/src/App.tsx", "edge/src/index.ts"];
 
 async function errorRules(code: string, filePath: string): Promise<(string | null)[]> {
   const results = await eslint.lintText(code, { filePath });

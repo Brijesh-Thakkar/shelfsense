@@ -20,6 +20,7 @@ const bannedHtml = [
 export default defineConfig(
   globalIgnores([
     "**/dist/",
+    "**/.wrangler/",
     ".cache/",
     ".claude/",
     ".venv/",
