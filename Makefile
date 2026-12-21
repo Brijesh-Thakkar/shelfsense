@@ -13,13 +13,22 @@ check-python:
 	$(RUN) mypy
 	$(RUN) pytest
 
-.PHONY: web-types web-test web-build
-check-node: web-types web-test web-build
+.PHONY: lint-node root-types root-test web-types web-test web-build
+check-node: lint-node root-types root-test web-types web-test web-build
 
 # Reinstall only when the lock file or a manifest is newer than the last install.
 $(NODE_DEPS): package-lock.json package.json web/package.json .npmrc .nvmrc
 	npm ci
 	@touch $@
+
+lint-node: $(NODE_DEPS)
+	npm run lint
+
+root-types: $(NODE_DEPS)
+	npm run types
+
+root-test: $(NODE_DEPS)
+	npm test
 
 web-types: $(NODE_DEPS)
 	npm run -w web types
@@ -35,5 +44,5 @@ fix:
 	$(RUN) ruff check --fix
 	$(RUN) ruff format
 
-test: web-test
+test: root-test web-test
 	$(RUN) pytest
