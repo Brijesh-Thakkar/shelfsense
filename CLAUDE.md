@@ -68,3 +68,13 @@ docs/      PRD, data profile, model card, threat model, runbooks, decisions
 - `make check`: every local check (lock file, lint, format, types, tests). Run before each commit.
 - `make fix`: apply Ruff's safe fixes and formatting.
 - `make test`: tests with branch coverage.
+
+## Sandbox notes
+
+- `uv` may be missing from the sandbox PATH. A private copy is in `.cache/uv-bootstrap/bin/uv`,
+  which git ignores. Call it with
+  `PATH="$PWD/.cache/uv-bootstrap/bin:$PATH" make check`.
+- The sandbox creates placeholder files (`.bashrc`, `.vscode` and so on) that show as untracked.
+  Never stage or delete them.
+- `make check` must pass before EVERY commit, including Makefile commits. Chain them with `&&` so a
+  failure stops the commit.
