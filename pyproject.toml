@@ -27,6 +27,8 @@ members = ["pipeline", "api"]
 
 [tool.ruff]
 line-length = 100
+# Ruff also formats Markdown. Keep it to Python so `make fix` can never rewrite docs/PRD.md.
+extend-exclude = ["*.md", ".claude"]
 
 [tool.ruff.lint]
 select = [
