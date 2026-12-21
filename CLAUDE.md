@@ -51,3 +51,14 @@ docs/      PRD, data profile, model card, threat model, runbooks, decisions
 - Install the latest stable release of a library, then lock it. Never state a version from memory.
 - `pipeline/` and `api/` stay separate: the API must never install LightGBM or other training
   libraries.
+
+## Rules that protect the results
+
+- Never invent a number. Write "not measured yet" until code has produced it.
+- Never loosen a gate after seeing a result.
+- Days 91 to 97 are the test week. Score it once per release and log it in `docs/test-set-log.md`.
+- No function may use data later than its `as_of` date.
+- `hours_stock_status` 1 means OUT of stock.
+- Never commit raw data.
+- Never use pickle or joblib.
+- Never put a secret in a file, a prompt or a log.
