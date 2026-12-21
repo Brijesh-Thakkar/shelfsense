@@ -29,3 +29,14 @@ docs/      PRD, data profile, model card, threat model, runbooks, decisions
   around it.
 - Do not edit `docs/PRD.md`, `.git/config` or `.claude/settings.local.json`.
 - Do not push, create a GitHub repo or open a pull request. The owner does that by hand.
+
+## Commits
+
+- One branch and pull request per step. Branch names are `mNN/step-name`.
+- Commit after every smallest working change, straight away. One idea per commit. If the message
+  needs "and", split it.
+- A test goes in the same commit as the code it tests.
+- Before each commit run the checks that exist so far. Never commit something broken.
+- Stage files by name. Never use `git add .` or `git add -A`. Never amend, squash, rebase or force.
+- Message format: `type(scope): what changed`. Types: feat, fix, test, docs, build, ci, chore,
+  refactor.
