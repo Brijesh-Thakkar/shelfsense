@@ -19,4 +19,4 @@ testpaths = ["pipeline/tests", "api/tests"]
 strict = true
 
 [tool.uv.workspace]
-members = ["pipeline"]
+members = ["pipeline", "api"]
