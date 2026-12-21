@@ -62,3 +62,9 @@ docs/      PRD, data profile, model card, threat model, runbooks, decisions
 - Never commit raw data.
 - Never use pickle or joblib.
 - Never put a secret in a file, a prompt or a log.
+
+## Commands
+
+- `make check`: every local check (lock file, lint, format, types, tests). Run before each commit.
+- `make fix`: apply Ruff's safe fixes and formatting.
+- `make test`: tests with branch coverage.
