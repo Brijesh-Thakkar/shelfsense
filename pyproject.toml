@@ -9,6 +9,7 @@ package = false
 
 [dependency-groups]
 dev = [
+    "hypothesis>=6.177.1",
     "mypy>=2.5.0",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
