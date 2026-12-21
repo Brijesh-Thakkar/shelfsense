@@ -10,6 +10,7 @@ package = false
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
+    "ruff>=0.17.8",
 ]
 
 [tool.pytest]
@@ -20,3 +21,21 @@ strict = true
 
 [tool.uv.workspace]
 members = ["pipeline", "api"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F",  # pycodestyle and pyflakes
+    "I",            # import order
+    "UP",           # modern syntax
+    "B",            # likely bugs
+    "S",            # bandit security rules
+    "SIM", "C4",    # simpler code
+    "PTH",          # pathlib over os.path
+    "RUF",          # Ruff's own rules
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101"]  # pytest tests are written with assert
