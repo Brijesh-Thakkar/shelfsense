@@ -2,6 +2,12 @@ version = 1
 revision = 5
 requires-python = "==3.15.*"
 
+[manifest]
+members = [
+    "shelfsense",
+    "shelfsense-pipeline",
+]
+
 [[package]]
 name = "colorama"
 version = "0.4.6"
@@ -77,3 +83,8 @@ dev = [
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=9.2.0" }]
+
+[[package]]
+name = "shelfsense-pipeline"
+version = "0.0.0"
+source = { editable = "pipeline" }

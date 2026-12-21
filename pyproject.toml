@@ -17,3 +17,6 @@ minversion = "9.0"
 addopts = ["-ra", "--import-mode=importlib"]
 testpaths = ["pipeline/tests", "api/tests"]
 strict = true
+
+[tool.uv.workspace]
+members = ["pipeline"]
