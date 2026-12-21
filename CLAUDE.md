@@ -19,3 +19,13 @@ tests/     cross-part and security tests
 docs/      PRD, data profile, model card, threat model, runbooks, decisions
 .github/   workflows, Dependabot
 ```
+
+## Hard limits
+
+- Work only inside this folder. Never create, edit, move or delete anything outside it, including
+  shell files, global git config and `~/.claude`.
+- Install nothing globally: no `sudo`, `brew`, `npm -g` or `uv tool install`.
+- If something seems to need a change outside this folder, stop and tell the owner. Do not work
+  around it.
+- Do not edit `docs/PRD.md`, `.git/config` or `.claude/settings.local.json`.
+- Do not push, create a GitHub repo or open a pull request. The owner does that by hand.
