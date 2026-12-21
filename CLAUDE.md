@@ -40,3 +40,14 @@ docs/      PRD, data profile, model card, threat model, runbooks, decisions
 - Stage files by name. Never use `git add .` or `git add -A`. Never amend, squash, rebase or force.
 - Message format: `type(scope): what changed`. Types: feat, fix, test, docs, build, ci, chore,
   refactor.
+
+## Code rules
+
+- Python uses Ruff and strict type checking. TypeScript uses strict mode and ESLint.
+- All random seeds, thresholds and assumptions live in `config/`, never in code.
+- Each important choice gets a short decision record in `docs/decisions/`.
+- Look up current official docs before writing config for Cloudflare, Render, Neon or GitHub
+  Actions.
+- Install the latest stable release of a library, then lock it. Never state a version from memory.
+- `pipeline/` and `api/` stay separate: the API must never install LightGBM or other training
+  libraries.
