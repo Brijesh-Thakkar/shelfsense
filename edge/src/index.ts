@@ -1,3 +1,5 @@
+import { SECURITY_HEADERS } from "./security-headers";
+
 function json(
   body: Record<string, unknown>,
   status: number,
@@ -8,6 +10,7 @@ function json(
     status,
     headers: {
       ...extraHeaders,
+      ...SECURITY_HEADERS,
       "Content-Type": contentType,
       "Cache-Control": "no-store",
     },
