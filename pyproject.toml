@@ -6,3 +6,14 @@ requires-python = ">=3.15,<3.16"
 
 [tool.uv]
 package = false
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest]
+minversion = "9.0"
+addopts = ["-ra", "--import-mode=importlib"]
+testpaths = ["pipeline/tests", "api/tests"]
+strict = true
