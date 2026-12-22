@@ -101,3 +101,30 @@ def summarise_runs(runs: pl.DataFrame, period: Sequence[str]) -> dict[str, float
         at_an_edge=((start == first) | (end == last)).sum(),
         whole_period=(days == len(period)).sum(),
     ).row(0, named=True)
+
+
+def zero_spread(rows: pl.LazyFrame) -> pl.DataFrame:
+    """One line per product and day with a discount 0: its stores, and the share that show 0."""
+    return (
+        rows.group_by("product_id", "dt")
+        .agg(stores=pl.len(), zero_stores=IS_ZERO.sum())
+        .filter(pl.col("zero_stores") > 0)
+        .with_columns(share=pl.col("zero_stores") / pl.col("stores"))
+        .sort("product_id", "dt")
+        .collect(engine="streaming")
+    )
+
+
+def summarise_spread(spread: pl.DataFrame, widespread: float) -> dict[str, float]:
+    """A product sold in one store always has a share of 100%, so those are counted apart."""
+    several = pl.col("stores") > 1
+    share = pl.col("share").filter(several)
+    return spread.select(
+        product_days=pl.len(),
+        in_one_store_only=(~several).sum(),
+        mean=share.mean(),
+        median=share.median(),
+        one_store_shows_zero=(pl.col("zero_stores") == 1).filter(several).mean(),
+        widespread=(share >= widespread).mean(),
+        every_store=(share == 1).mean(),
+    ).row(0, named=True)

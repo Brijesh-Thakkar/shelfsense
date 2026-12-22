@@ -83,3 +83,34 @@ def test_a_run_ends_when_a_day_is_missed(day: DayMaker, table: TableMaker) -> No
         "at_an_edge": 2,
         "whole_period": 0,
     }
+
+
+def test_the_spread_is_over_the_stores_that_sell_the_product(
+    day: DayMaker, table: TableMaker
+) -> None:
+    rows = table(
+        # Product 1 shows 0 in one of four stores, then in both of the two that have a row.
+        day(discount=0),
+        *(day(store_id=store) for store in (2, 3, 4)),
+        *(day(discount=0, store_id=store, dt=DAYS[0]) for store in (1, 2)),
+        # Product 2 is sold in one store. Product 3 never shows 0.
+        day(discount=0, product_id=2),
+        day(product_id=3),
+    )
+
+    spread = zero.zero_spread(rows)
+
+    assert spread.select("product_id", "stores", "share").rows() == [
+        (1, 2, 1.0),
+        (1, 4, 0.25),
+        (2, 1, 1.0),
+    ]
+    assert zero.summarise_spread(spread, widespread=0.5) == {
+        "product_days": 3,
+        "in_one_store_only": 1,
+        "mean": 0.625,
+        "median": 0.625,
+        "one_store_shows_zero": 0.5,
+        "widespread": 0.5,
+        "every_store": 0.5,
+    }
