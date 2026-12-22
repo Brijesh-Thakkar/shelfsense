@@ -74,6 +74,8 @@ docs/      PRD, data profile, model card, threat model, runbooks, decisions
 - `make test`: all tests, with branch coverage for Python.
 - `make data`: download the real dataset into `data/raw` and check it. Does nothing when it is there.
 - `make validate-data`: check the contents of the real files. It fails if any rule is broken or skipped.
+- `make profile`: measure the real training data and write `docs/data-profile.md`. Never edit that file
+  by hand. It is not written when a published fact fails.
 - `make synthetic`: build the fake dataset in `.cache/synthetic`. Never report its numbers.
 
 ## Sandbox notes

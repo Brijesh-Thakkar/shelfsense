@@ -5,7 +5,9 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).parents[1]
-DATA_COMMAND = re.compile(r"make\b.*\b(data|validate-data)\b|shelfsense_pipeline\.dataset")
+DATA_COMMAND = re.compile(
+    r"make\b.*\b(data|validate-data|tiers|profile)\b|shelfsense_pipeline\.(dataset|profile)"
+)
 
 
 def tracked(*patterns: str) -> list[str]:
@@ -20,10 +22,11 @@ def test_only_the_manifest_is_committed() -> None:
     assert tracked("*.parquet", "*.arrow", "*.csv") == []
 
 
-def test_ci_never_downloads_the_real_data() -> None:
+def test_ci_never_uses_the_real_data() -> None:
     workflows = list((ROOT / ".github" / "workflows").iterdir())
 
     assert DATA_COMMAND.search("run: make -j2 data")
+    assert DATA_COMMAND.search("run: make profile")
     assert workflows
     for path in workflows:
         assert not DATA_COMMAND.search(path.read_text(encoding="utf-8")), path.name

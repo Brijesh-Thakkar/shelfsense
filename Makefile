@@ -144,6 +144,16 @@ data:
 validate-data:
 	$(RUN) python -m shelfsense_pipeline.dataset validate
 
+# Measure the real training data and write docs/data-profile.md. It never reads the test week.
+.PHONY: profile
+profile:
+	$(RUN) python -m shelfsense_pipeline.profile profile
+
+# The cut points of the demand tiers. It runs once, and refuses to replace config/tiers.yaml.
+.PHONY: tiers
+tiers:
+	$(RUN) python -m shelfsense_pipeline.profile tiers
+
 # Fake data with known true demand, for tests and the local demo. Never a source of results.
 .PHONY: synthetic
 synthetic:

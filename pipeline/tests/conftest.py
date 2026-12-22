@@ -2,16 +2,56 @@
 
 import hashlib
 import json
+from collections.abc import Callable, Collection, Mapping
 from pathlib import Path
 
 import numpy as np
+import polars as pl
 import pytest
+from shelfsense_pipeline.schema import COUNTED_HOURS, HOURS_PER_DAY, SALES_SCHEMA
 from shelfsense_pipeline.synthetic.config import SyntheticConfig, load_config
 from shelfsense_pipeline.synthetic.files import write_dataset
 from shelfsense_pipeline.synthetic.generate import Dataset, generate
 
 SYNTHETIC_CONFIG = Path(__file__).parents[2] / "config" / "synthetic.yaml"
 REAL_MANIFEST = Path(__file__).parents[2] / "data" / "manifest.json"
+
+
+type DayMaker = Callable[..., dict[str, object]]
+type TableMaker = Callable[..., pl.LazyFrame]
+
+
+@pytest.fixture(scope="session")
+def day() -> DayMaker:
+    """Make one row by hand: sales by hour, the flagged hours, and any other columns."""
+
+    def make(
+        sales: Mapping[int, float] | None = None, out: Collection[int] = (), **others: object
+    ) -> dict[str, object]:
+        hours = [(sales or {}).get(hour, 0.0) for hour in range(HOURS_PER_DAY)]
+        flags = [int(hour in out) for hour in range(HOURS_PER_DAY)]
+        plain = dict.fromkeys(SALES_SCHEMA, 1)
+        return {
+            **plain,
+            "dt": "2024-03-28",
+            "sale_amount": sum(hours),
+            "hours_sale": hours,
+            "stock_hour6_22_cnt": sum(flags[COUNTED_HOURS]),
+            "hours_stock_status": flags,
+            **others,
+        }
+
+    return make
+
+
+@pytest.fixture(scope="session")
+def table() -> TableMaker:
+    """Put rows made by `day` into a table with the real types."""
+
+    def make(*rows: dict[str, object]) -> pl.LazyFrame:
+        return pl.LazyFrame(list(rows), schema=SALES_SCHEMA, strict=False)
+
+    return make
 
 
 @pytest.fixture(scope="session")

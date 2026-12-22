@@ -1,0 +1,60 @@
+# Settings for the data profile (`make profile`). Expected values come from PRD section 3 and were
+# written here before anything was measured. Never change one to make a fact pass.
+
+# A fact with a `value` passes when the measured number, rounded to `decimals`, equals it.
+# A fact with `low` and `high` was published as "about", and passes inside that range, ends included.
+published:
+  missing_values: { value: 0, decimals: 0 }
+  duplicate_rows: { value: 0, decimals: 0 }
+  missing_days: { value: 0, decimals: 0 }
+  wrong_daily_totals: { value: 0, decimals: 0 }
+  hours_out_of_stock: { value: 19.9, decimals: 1, unit: "%" }
+  days_with_a_stockout: { value: 44.3, decimals: 1, unit: "%" }
+  days_out_all_day: { value: 4.0, decimals: 1, unit: "%" }
+  partly_out_days_out_at_closing: { value: 91.9, decimals: 1, unit: "%" }
+  flagged_hours_with_a_sale: { value: 2.9, decimals: 1, unit: "%" }
+  unflagged_hours_with_a_sale: { value: 37.9, decimals: 1, unit: "%" }
+  products_per_store_mean: { value: 56, decimals: 0 }
+  products_per_store_min: { value: 1, decimals: 0 }
+  products_per_store_max: { value: 164, decimals: 0 }
+  sales_in_tenths: { value: 97.9, decimals: 1, unit: "%" }
+  # Published together as "10% to 13%": the lowest and the highest of the four folds.
+  in_stock_weeks_lowest_fold: { value: 10, decimals: 0, unit: "%" }
+  in_stock_weeks_highest_fold: { value: 13, decimals: 0, unit: "%" }
+  first_week_daily_sales: { value: 0.79, decimals: 2 }
+  last_week_daily_sales: { value: 1.20, decimals: 2 }
+  non_working_days: { value: 34, decimals: 0, unit: "%" }
+  # "About 0.4%".
+  zero_discounts: { low: 0.35, high: 0.45, unit: "%" }
+  # "A handful", out of 4.5 million rows.
+  discounts_above_one: { low: 1, high: 100 }
+  first_flagged_hour_with_a_sale: { value: 7, decimals: 0, unit: "%" }
+  hour_before_with_a_sale: { value: 94, decimals: 0, unit: "%" }
+
+# Days are counted from 1, the first training day. Both ends are included.
+first_week: { first: 1, last: 7 }
+last_week: { first: 84, last: 90 }
+validation_folds:
+  - { first: 63, last: 69 }
+  - { first: 70, last: 76 }
+  - { first: 77, last: 83 }
+  - { first: 84, last: 90 }
+
+# An hour is judged in the flag check only when both flags have at least this many rows.
+flag_check_min_rows: 1000
+
+# Demand tiers use these days only. They end before the first validation fold, so they cannot leak.
+tier_days: { first: 1, last: 62 }
+tier_level_decimals: 6
+
+# Table settings. A discount band goes from above one edge up to and including the next.
+sales_steps: [1, 0.1, 0.01, 0.001]
+discount_bands: [0.5, 0.7, 0.9]
+
+# The synthetic data to compare with, a size in config/synthetic.yaml, and how many lines to show.
+synthetic_size: small
+largest_differences: 8
+
+# In the discount-0 section, a 0 is widespread when at least this share of the stores that sell the
+# product show it on that day.
+widespread_share: 0.5
