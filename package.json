@@ -1,0 +1,33 @@
+{
+  "name": "shelfsense",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Workspace root: shared development tools only, never published",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=26.15.1 <27"
+  },
+  "workspaces": [
+    "web",
+    "edge"
+  ],
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
+  },
+  "scripts": {
+    "lint": "eslint --max-warnings 0 .",
+    "types": "tsc --noEmit",
+    "test": "vitest run --dir tests"
+  },
+  "allowScripts": {
+    "esbuild": false,
+    "workerd": false
+  }
+}

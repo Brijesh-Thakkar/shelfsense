@@ -1,0 +1,14 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "shelfsense",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "send_metrics": false,
+  "assets": {
+    "directory": "../web/dist",
+    // Files are served without running the Worker, which is free and unlimited, so their
+    // security headers come from web/public/_headers. These routes always run the Worker,
+    // so a stray file can never answer for them.
+    "run_worker_first": ["/api/*", "/edge-health"],
+  },
+}
