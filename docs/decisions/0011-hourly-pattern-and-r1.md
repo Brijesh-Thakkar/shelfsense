@@ -40,9 +40,23 @@ takes the first of these that exists:
 
 The `basis` column says which one was used for each day.
 
+## Night hours: measured, not chosen
+
+Flagged night hours still sell 32% to 63% of what unflagged ones do, so their flags may be less
+reliable. `make recover-nights CUTOFF=62`, with an exposure of 0.75, compares R1 as it is (A) with R1
+when hours 0 to 5 always count as observed (B):
+
+| Days 1 to 62 | A | B |
+| --- | ---: | ---: |
+| Average recovered demand | 1.3115 | 1.2999 |
+| Days seen in full | 38.6% | 52.8% |
+
+30.5% of days differ by more than 0.01, by 0.031 on average over all days. This says how much the
+question matters, and not which answer is right. The flags stay trusted.
+
 ## Limits
 
 - Fully in-stock days are not typical days: busy days run out more (PRD section 3, trap 3). If busy
   days also have another shape, the pattern misses it.
-- An in-stock day may still have flags at night. Sales in those hours are partly hidden, so the
-  night shares are probably a little too low.
+- An in-stock day may still have flags at night: 29% of the days that teach the pattern do, up to day
+  62. Sales in those hours are partly hidden, so the night shares are probably a little too low.
