@@ -2,14 +2,18 @@
 
 from collections.abc import Callable
 from datetime import date
+from pathlib import Path
 
 import polars as pl
 import pytest
 from shelfsense_pipeline.profile import zero_discount as zero
+from shelfsense_pipeline.profile.report import zero_discount_section
+from shelfsense_pipeline.profile.settings import load_profile_settings
 
 type DayMaker = Callable[..., dict[str, object]]
 type TableMaker = Callable[..., pl.LazyFrame]
 
+CONFIG = Path(__file__).parents[2] / "config" / "profile.yaml"
 DAYS = [f"2024-03-{day}" for day in range(26, 32)]
 
 
@@ -125,3 +129,21 @@ def test_flags_are_shown_beside_all_other_rows(day: DayMaker, table: TableMaker)
     )
 
     assert zero.zero_flags(rows).rows() == [(True, 0.5, 0.5, 0.25), (False, 0.0, 0.0, 0.0)]
+
+
+def test_the_section_shows_the_measures_and_refuses_to_call_them_planned(
+    day: DayMaker, table: TableMaker
+) -> None:
+    rows = table(
+        day({8: 3}, discount=0),
+        day({8: 1}, dt=DAYS[1]),
+        day({8: 6}, product_id=2, store_id=2, dt=DAYS[1]),
+    )
+    found = zero.measure_zero_discount(rows, DAYS, widespread=0.5)
+
+    text = "\n".join(zero_discount_section(found, load_profile_settings(CONFIG)))
+
+    assert "| Share of all sales | 30.00% |" in text
+    assert "| discount 0, series with both kinds of day | 1 | 1 | 3.00 | 3.00 | 3.00 |" in text
+    assert "is 3.0 times the mean on its other days" in text
+    assert "does not support treating discount 0 as known in advance" in text

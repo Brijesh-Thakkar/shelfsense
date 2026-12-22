@@ -9,6 +9,7 @@ from shelfsense_pipeline.profile.check import CheckedFact
 from shelfsense_pipeline.profile.hours import STOCK_HOURS
 from shelfsense_pipeline.profile.measure import Profile
 from shelfsense_pipeline.profile.settings import ProfileSettings, Published
+from shelfsense_pipeline.profile.zero_discount import ZeroDiscount
 
 
 def percent(share: float | None, decimals: int = 1) -> str:
@@ -285,6 +286,127 @@ def price_section(profile: Profile) -> Iterator[str]:
     )
 
 
+def zero_discount_section(zero: ZeroDiscount, settings: ProfileSettings) -> Iterator[str]:
+    extent, runs, spread = zero.extent, zero.runs, zero.spread
+    widespread = percent(settings.widespread_share, 0)
+    yield "## Discount 0 rows"
+    yield (
+        "A price of 0 is not possible, so these rows need care. This section only reports on them: "
+        "how they are cleaned has not changed."
+    )
+    yield markdown_table(
+        ["Rows with discount 0", "Value"],
+        [
+            ("Rows", f"{extent['rows']:,}"),
+            *(
+                (name.capitalize(), f"{extent[name]:,}")
+                for name in ("series", "products", "stores")
+            ),
+            ("First-level categories", f"{extent['categories']:,}"),
+            ("Share of all rows", percent(extent["share_of_rows"], 2)),
+            ("Share of all sales", percent(extent["share_of_sales"], 2)),
+        ],
+    )
+    yield (
+        "**Are the products different, or the days?** Daily sales on fully in-stock days. The two "
+        "middle lines hold the same series, those with both kinds of in-stock day."
+    )
+    yield markdown_table(
+        ["In-stock days", "Days", "Series", "Mean", "Median", "90th percentile"],
+        (
+            (name, f"{rows:,}", f"{series:,}", amount(mean), amount(median), amount(p90))
+            for name, rows, series, mean, median, p90 in zero.levels.iter_rows()
+        ),
+    )
+    yield (
+        "In the median series of the middle lines, the mean on discount-0 days is "
+        f"{amount(zero.ratio, 1)} times the mean on its other days."
+    )
+    yield "**How long does it last?** A run is a row of consecutive discount-0 days of one series."
+    yield markdown_table(
+        ["Runs", "Value"],
+        [
+            ("Number of runs", f"{runs['runs']:,}"),
+            ("Runs of a single day", percent(runs["one_day"])),
+            ("Mean length in days", amount(runs["mean"], 1)),
+            ("Median length in days", amount(runs["median"], 1)),
+            ("90th percentile in days", amount(runs["p90"], 1)),
+            ("Longest in days", runs["longest"]),
+            ("Runs that touch the first or last day, so may be longer", runs["at_an_edge"]),
+            ("Runs that fill the whole period", runs["whole_period"]),
+        ],
+    )
+    yield (
+        "**Do stores share it?** For each product and day with at least one discount 0, the share "
+        "of the stores selling that product that show 0. "
+        f"{spread['in_one_store_only']:,} product-days had one store only, and are left out of "
+        "the shares."
+    )
+    yield markdown_table(
+        ["Product-days with a discount 0", "Value"],
+        [
+            ("Number of product-days", f"{spread['product_days']:,}"),
+            ("Mean share of stores", percent(spread["mean"])),
+            ("Median share of stores", percent(spread["median"])),
+            ("Every store shows 0", percent(spread["every_store"])),
+            (f"At least {widespread} of stores show 0", percent(spread["widespread"])),
+            ("Exactly one store shows 0", percent(spread["one_store_shows_zero"])),
+        ],
+    )
+    yield "**Activity and stockouts**, in hours 6 to 21."
+    yield markdown_table(
+        ["Rows", "activity_flag 1", "Days with a stockout", "Hours out"],
+        (
+            (
+                "discount 0" if is_zero else "all other rows",
+                percent(activity),
+                percent(days),
+                percent(hours),
+            )
+            for is_zero, activity, days, hours in zero.flags.iter_rows()
+        ),
+    )
+    yield from zero_discount_conclusions(zero)
+
+
+def zero_discount_conclusions(zero: ZeroDiscount) -> Iterator[str]:
+    """Written for the pinned data. Read them again if the dataset revision ever changes."""
+    same, other = zero.levels.row(1, named=True), zero.levels.row(2, named=True)
+    everyone = zero.levels.row(0, named=True)
+    yield "**What the numbers support**"
+    yield "\n".join(
+        [
+            f"- Mostly the products are different. Only {zero.extent['products']} products are "
+            f"involved, and {everyone['rows'] - same['rows']:,} of the {everyone['rows']:,} "
+            "in-stock discount-0 days belong to series with no other in-stock day to compare.",
+            f"- The days differ too, in the {same['series']} series that can be compared, but this "
+            f"rests on {same['rows']} discount-0 days against {other['rows']:,} others.",
+            "- The value is usually shared by most stores that sell the product, and often lasts "
+            "for weeks. That fits something set for a product as a whole better than scattered "
+            "typing mistakes.",
+            "- `activity_flag` is almost never 1 on these rows, so they do not look like the other "
+            "promotions in the data.",
+        ]
+    )
+    yield "**What they cannot show**"
+    yield "\n".join(
+        [
+            "- Why the discount is 0. The files do not say, and several causes fit.",
+            "- When the value was recorded. The files hold no such time. A value filled in later "
+            "from the head office would also be shared by all stores.",
+            "- That discount 0 raises sales. The products, the dates and the demand trend differ.",
+        ]
+    )
+    yield (
+        "**Known in advance? The evidence does not support treating discount 0 as known in "
+        "advance.** Shared, long runs are consistent with a plan, but they do not prove one, and "
+        "nothing here shows that the value existed before the sale. The PRD assumes that discounts "
+        "are planned. If this value was recorded after the sale, using it for a future day would "
+        "leak the future. Its value on days up to `as_of` is safe only if it was recorded by then, "
+        "which the files cannot confirm either."
+    )
+
+
 def difference_section(profile: Profile) -> Iterator[str]:
     yield "## Where the synthetic data differs most"
     yield markdown_table(
@@ -324,6 +446,7 @@ def render(profile: Profile, manifest: Manifest, settings: ProfileSettings, days
         *step_section(profile),
         *tier_section(profile),
         *price_section(profile),
+        *zero_discount_section(profile.zero_discount, settings),
         *difference_section(profile),
     ]
     return "\n\n".join(parts) + "\n"

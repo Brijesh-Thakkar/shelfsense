@@ -17,6 +17,7 @@ from shelfsense_pipeline.profile.published import check_facts
 from shelfsense_pipeline.profile.run_out import RunOut, measure_run_out
 from shelfsense_pipeline.profile.settings import ProfileSettings
 from shelfsense_pipeline.profile.tiers import TierCuts, find_cuts, series_levels
+from shelfsense_pipeline.profile.zero_discount import ZeroDiscount, measure_zero_discount
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,6 +38,7 @@ class Profile:
     tiers: pl.DataFrame
     price_bands: pl.DataFrame
     price_habits: Mapping[str, float]
+    zero_discount: ZeroDiscount
     differences: Sequence[Difference]
 
     @property
@@ -76,6 +78,7 @@ def measure_profile(
         tiers=tables.tier_table(rows, levels, cuts, span.of(days)),
         price_bands=tables.price_bands(rows, settings.discount_bands),
         price_habits=tables.price_off_habits(rows),
+        zero_discount=measure_zero_discount(rows, days, settings.widespread_share),
         differences=largest_differences(
             comparable_measures(rows, tolerance),
             comparable_measures(synthetic, tolerance),

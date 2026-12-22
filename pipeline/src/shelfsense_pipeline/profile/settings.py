@@ -75,6 +75,7 @@ class ProfileSettings:
     discount_bands: Sequence[float]
     synthetic_size: str
     largest_differences: int
+    widespread_share: float
 
 
 def read_published(raw: dict[str, Any]) -> Published:

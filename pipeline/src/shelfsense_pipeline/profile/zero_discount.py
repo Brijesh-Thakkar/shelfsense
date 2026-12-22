@@ -1,6 +1,7 @@
 """A closer look at the rows with discount 0, which is not a possible price. A report only."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from datetime import date
 from typing import Final
 
@@ -143,4 +144,27 @@ def zero_flags(rows: pl.LazyFrame) -> pl.DataFrame:
         )
         .sort("zero", descending=True)
         .collect(engine="streaming")
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class ZeroDiscount:
+    extent: Mapping[str, float]
+    levels: pl.DataFrame
+    ratio: float | None
+    runs: Mapping[str, float]
+    spread: Mapping[str, float]
+    flags: pl.DataFrame
+
+
+def measure_zero_discount(
+    rows: pl.LazyFrame, period: Sequence[str], widespread: float
+) -> ZeroDiscount:
+    return ZeroDiscount(
+        extent=zero_extent(rows),
+        levels=zero_sales_levels(rows),
+        ratio=zero_sales_ratio(rows),
+        runs=summarise_runs(zero_runs(rows), period),
+        spread=summarise_spread(zero_spread(rows), widespread),
+        flags=zero_flags(rows),
     )

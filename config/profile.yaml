@@ -54,3 +54,7 @@ discount_bands: [0.5, 0.7, 0.9]
 # The synthetic data to compare with, a size in config/synthetic.yaml, and how many lines to show.
 synthetic_size: small
 largest_differences: 8
+
+# In the discount-0 section, a 0 is widespread when at least this share of the stores that sell the
+# product show it on that day.
+widespread_share: 0.5
