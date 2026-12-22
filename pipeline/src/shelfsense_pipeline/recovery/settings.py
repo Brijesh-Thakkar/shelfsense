@@ -70,10 +70,23 @@ class TrustSettings:
 
 
 @dataclass(frozen=True, slots=True)
+class SpreadSettings:
+    """How the variance is fitted."""
+
+    groups: int
+    minimum_days: int
+
+    def __post_init__(self) -> None:
+        if not 2 <= self.groups <= self.minimum_days:
+            raise ValueError("a line needs at least 2 groups, and a day in each")
+
+
+@dataclass(frozen=True, slots=True)
 class GammaPoissonSettings:
     trust_by_tier: bool
     expected: ExpectedSettings
     trust: TrustSettings
+    spread: SpreadSettings
 
 
 @dataclass(frozen=True, slots=True)
@@ -136,6 +149,7 @@ def load_recovery_settings(path: Path) -> RecoverySettings:
                 | {
                     "expected": ExpectedSettings(**r2["expected"]),
                     "trust": TrustSettings(**trust | {"limits": Range(**trust["limits"])}),
+                    "spread": SpreadSettings(**r2["spread"]),
                 }
             ),
             "features": load_feature_settings(path.with_name(FEATURE_SETTINGS.name)),

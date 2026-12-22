@@ -54,6 +54,9 @@ r2:
     minimum_days: 1000
     start: 4
     limits: { min: 0.05, max: 100 }
+  # How the variance grows with expected demand: a line through this many groups of days of equal
+  # size. With fewer days than the minimum, it is a multiple of expected demand.
+  spread: { groups: 20, minimum_days: 1000 }
   # The model of expected demand. All of this was set before any score was computed.
   expected:
     # Target days from this one teach the model. Seven days before it are known, for the lags.
