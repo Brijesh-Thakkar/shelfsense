@@ -7,12 +7,14 @@ from typing import Any, Final
 
 import yaml
 
+from shelfsense_pipeline.dataset.settings import Range
 from shelfsense_pipeline.features.settings import (
     FEATURE_SETTINGS,
     FeatureSettings,
     load_feature_settings,
 )
-from shelfsense_pipeline.profile.settings import DaySpan
+from shelfsense_pipeline.profile.settings import PROFILE_SETTINGS, DaySpan, load_profile_settings
+from shelfsense_pipeline.profile.tiers import TIER_CUTS, TierCuts, load_cuts
 from shelfsense_pipeline.schema import HOURS_PER_DAY
 
 RECOVERY_SETTINGS: Final = Path("config/recovery.yaml")
@@ -52,8 +54,26 @@ class ExpectedSettings:
 
 
 @dataclass(frozen=True, slots=True)
+class TrustSettings:
+    """How k is estimated."""
+
+    split_hours: Sequence[int]
+    minimum_days: int
+    start: float
+    limits: Range
+
+    def __post_init__(self) -> None:
+        if not self.split_hours or not set(self.split_hours) <= set(range(1, HOURS_PER_DAY)):
+            raise ValueError(f"a day can be split at hours 1 to {HOURS_PER_DAY - 1}")
+        if not 0 < self.limits.min <= self.start <= self.limits.max:
+            raise ValueError("the limits of k must be above 0, and hold its start value")
+
+
+@dataclass(frozen=True, slots=True)
 class GammaPoissonSettings:
+    trust_by_tier: bool
     expected: ExpectedSettings
+    trust: TrustSettings
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,6 +92,8 @@ class RecoverySettings:
     seeds: Sequence[int]
     r2: GammaPoissonSettings
     features: FeatureSettings
+    tiers: TierCuts
+    tier_level_decimals: int
 
     def __post_init__(self) -> None:
         """Runs for a changed copy too, so an experiment cannot use a value that is not allowed."""
@@ -98,16 +120,26 @@ class RecoverySettings:
 def load_recovery_settings(path: Path) -> RecoverySettings:
     """Read the settings. A bad value, or a missing or misspelt setting, is an error.
 
-    The features are those of the file next to it, because R2 uses them too.
+    R2 also uses the features and the demand tiers, which have their own files next to this one.
     """
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    r2, trust = raw["r2"], raw["r2"]["trust"]
+    profile = load_profile_settings(path.with_name(PROFILE_SETTINGS.name))
     return RecoverySettings(
         **raw
         | {
             "tuning_days": DaySpan(**raw["tuning_days"]),
             "judging_days": DaySpan(**raw["judging_days"]),
             "minimum_rows": MinimumRows(**raw["minimum_rows"]),
-            "r2": GammaPoissonSettings(expected=ExpectedSettings(**raw["r2"]["expected"])),
+            "r2": GammaPoissonSettings(
+                **r2
+                | {
+                    "expected": ExpectedSettings(**r2["expected"]),
+                    "trust": TrustSettings(**trust | {"limits": Range(**trust["limits"])}),
+                }
+            ),
             "features": load_feature_settings(path.with_name(FEATURE_SETTINGS.name)),
+            "tiers": load_cuts(path.with_name(TIER_CUTS.name)),
+            "tier_level_decimals": profile.tier_level_decimals,
         }
     )

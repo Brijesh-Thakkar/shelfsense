@@ -43,6 +43,17 @@ seeds: [20240328, 20240329, 20240330]
 
 # R2, Gamma-Poisson shrinkage. See docs/decisions/0015 and later.
 r2:
+  # Whether each demand tier has its own k, or all share one. Not chosen yet.
+  trust_by_tier: true
+  # How strongly to trust expected demand (k), by empirical Bayes. See docs/decisions/0016.
+  trust:
+    # Fully in-stock days are split at these hours, which cover the hours when stock runs out.
+    split_hours: [9, 12, 15, 18]
+    # With fewer days than this, a tier uses the k of all days, and all days use `start`. That is
+    # the k of the prototype in PRD section 4.
+    minimum_days: 1000
+    start: 4
+    limits: { min: 0.05, max: 100 }
   # The model of expected demand. All of this was set before any score was computed.
   expected:
     # Target days from this one teach the model. Seven days before it are known, for the lags.
