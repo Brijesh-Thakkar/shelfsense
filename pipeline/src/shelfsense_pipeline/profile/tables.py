@@ -27,3 +27,9 @@ def outside_stock_hours(rows: pl.LazyFrame) -> dict[str, float]:
         flagged_share_of_these_hours=flagged / (pl.len() * len(outside)),
     )
     return found.collect(engine="streaming").row(0, named=True)
+
+
+def stockouts_by_hour(flag_table: pl.DataFrame) -> pl.DataFrame:
+    """Share of days flagged at each hour, from the counts of the flag check."""
+    out, total = pl.col("out_rows"), pl.col("out_rows") + pl.col("in_rows")
+    return flag_table.select("hour", out=out / total)

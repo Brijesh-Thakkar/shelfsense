@@ -22,3 +22,9 @@ def test_hours_outside_six_to_twenty_one(day: DayMaker, table: TableMaker) -> No
         "share_of_flagged_hours": 3 / 4,
         "flagged_share_of_these_hours": 3 / 16,
     }
+
+
+def test_the_stockout_rate_of_an_hour() -> None:
+    flags = pl.DataFrame({"hour": [6, 7], "out_rows": [1, 0], "in_rows": [3, 4]})
+
+    assert tables.stockouts_by_hour(flags).rows() == [(6, 0.25), (7, 0.0)]
