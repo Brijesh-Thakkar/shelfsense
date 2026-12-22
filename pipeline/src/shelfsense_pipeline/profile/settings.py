@@ -64,6 +64,7 @@ class ProfileSettings:
     first_week: DaySpan
     last_week: DaySpan
     validation_folds: Sequence[DaySpan]
+    flag_check_min_rows: int
 
 
 def read_published(raw: dict[str, Any]) -> Published:

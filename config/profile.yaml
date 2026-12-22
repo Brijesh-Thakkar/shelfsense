@@ -39,3 +39,6 @@ validation_folds:
   - { first: 70, last: 76 }
   - { first: 77, last: 83 }
   - { first: 84, last: 90 }
+
+# An hour is judged in the flag check only when both flags have at least this many rows.
+flag_check_min_rows: 1000
