@@ -23,7 +23,7 @@ export default defineConfig(
     "**/.wrangler/",
     ".cache/",
     ".claude/",
-    ".venv/",
+    "**/.venv/",
     "**/worker-configuration.d.ts",
   ]),
   {

@@ -1,0 +1,15 @@
+# The security scanners have their own lock file, so that their many dependencies can never hold
+# back or change a version that the pipeline or the API uses.
+[project]
+name = "shelfsense-scanners"
+version = "0.0.0"
+description = "Security scanners for `make security` and CI, never installed as a package"
+requires-python = ">=3.15,<3.16"
+dependencies = [
+    "pip-audit==2.10.1",
+    "semgrep==1.189.0",
+    "zizmor==1.33.1",
+]
+
+[tool.uv]
+package = false
