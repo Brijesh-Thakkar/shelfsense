@@ -1,0 +1,29 @@
+"""The tables of the data profile (DATA-5). Shares go from 0 to 1."""
+
+from collections.abc import Sequence
+from typing import Final
+
+import polars as pl
+
+from shelfsense_pipeline.profile.hours import STOCK_HOURS, count_hours, is_out, sale
+from shelfsense_pipeline.schema import HOURS_PER_DAY
+
+FLAGGED_HOURS: Final[pl.Expr] = pl.col("stock_hour6_22_cnt")
+SALES: Final[pl.Expr] = pl.col("sale_amount")
+
+
+def outside_stock_hours(rows: pl.LazyFrame) -> dict[str, float]:
+    """How much happens in hours 0 to 5, 22 and 23, which the stock measures leave out."""
+    everything = range(HOURS_PER_DAY)
+    outside = [hour for hour in everything if hour not in STOCK_HOURS]
+
+    def sold(hours: Sequence[int]) -> pl.Expr:
+        return pl.sum_horizontal(sale(hour).sum() for hour in hours)
+
+    flagged = count_hours(is_out, outside)
+    found = rows.select(
+        share_of_sales=sold(outside) / sold(everything),
+        share_of_flagged_hours=flagged / count_hours(is_out, everything),
+        flagged_share_of_these_hours=flagged / (pl.len() * len(outside)),
+    )
+    return found.collect(engine="streaming").row(0, named=True)
