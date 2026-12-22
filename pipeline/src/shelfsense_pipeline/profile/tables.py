@@ -33,3 +33,18 @@ def stockouts_by_hour(flag_table: pl.DataFrame) -> pl.DataFrame:
     """Share of days flagged at each hour, from the counts of the flag check."""
     out, total = pl.col("out_rows"), pl.col("out_rows") + pl.col("in_rows")
     return flag_table.select("hour", out=out / total)
+
+
+def stockouts_by(rows: pl.LazyFrame, column: str) -> pl.DataFrame:
+    """Stockout rates in hours 6 to 21 for each value of the column."""
+    return (
+        rows.group_by(column)
+        .agg(
+            rows=pl.len(),
+            hours_out=FLAGGED_HOURS.mean() / len(STOCK_HOURS),
+            days_with_a_stockout=(FLAGGED_HOURS > 0).mean(),
+            days_out_all_day=(FLAGGED_HOURS.eq(len(STOCK_HOURS))).mean(),
+        )
+        .sort(column)
+        .collect(engine="streaming")
+    )

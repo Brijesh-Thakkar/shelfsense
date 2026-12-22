@@ -3,6 +3,7 @@
 from collections.abc import Callable
 
 import polars as pl
+import pytest
 from shelfsense_pipeline.profile import tables
 
 type DayMaker = Callable[..., dict[str, object]]
@@ -28,3 +29,14 @@ def test_the_stockout_rate_of_an_hour() -> None:
     flags = pl.DataFrame({"hour": [6, 7], "out_rows": [1, 0], "in_rows": [3, 4]})
 
     assert tables.stockouts_by_hour(flags).rows() == [(6, 0.25), (7, 0.0)]
+
+
+def test_stockout_rates_are_split_by_city(day: DayMaker, table: TableMaker) -> None:
+    rows = table(
+        day(city_id=2), day(city_id=1, out=ALL_DAY), day(city_id=1, out=[10, 23]), day(city_id=1)
+    )
+
+    assert tables.stockouts_by(rows, "city_id").rows() == [
+        (1, 3, pytest.approx(17 / 48), pytest.approx(2 / 3), pytest.approx(1 / 3)),
+        (2, 1, 0.0, 0.0, 0.0),
+    ]
