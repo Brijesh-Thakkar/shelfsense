@@ -101,3 +101,6 @@ stock:
   restock_first_hour: 12
   restock_last_hour: 19
   restock_cover: 0.5
+  # Share of out-of-stock hours that still show a sale, and the most steps such a sale can have.
+  leak_share: 0.03
+  leak_max_steps: 2

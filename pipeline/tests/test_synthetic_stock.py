@@ -7,6 +7,7 @@ from hypothesis import strategies as st
 from shelfsense_pipeline.synthetic.config import SyntheticConfig
 from shelfsense_pipeline.synthetic.stock import (
     draw_deliveries,
+    draw_leaks,
     draw_morning_stock,
     sell_until_empty,
 )
@@ -108,3 +109,15 @@ def test_some_days_get_one_later_delivery(tiny_config: SyntheticConfig) -> None:
     assert later.sum(axis=2).max() == 1
     assert later.any(axis=2).mean() == pytest.approx(config.restock_share, abs=0.02)
     assert (hours[0], hours[-1]) == (config.restock_first_hour, config.restock_last_hour)
+
+
+def test_a_few_flagged_hours_leak_a_small_sale(tiny_config: SyntheticConfig) -> None:
+    config, step = tiny_config.stock, tiny_config.quantity.units_per_step
+    out = np.zeros((100, 97, 24), dtype=np.bool_)
+    out[:, :, 12:] = True
+
+    leaks = draw_leaks(out, config, tiny_config.quantity, np.random.default_rng(0))
+
+    assert (leaks[~out] == 0).all()
+    assert set(np.unique(leaks)) == {step * n for n in range(config.leak_max_steps + 1)}
+    assert (leaks[out] > 0).mean() == pytest.approx(config.leak_share, abs=0.005)

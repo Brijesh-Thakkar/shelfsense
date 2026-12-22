@@ -54,3 +54,12 @@ def draw_deliveries(
     restocked = np.nonzero(rng.random(expected.shape) < config.restock_share)
     deliveries[*restocked, hours[restocked]] += steps[restocked] * quantity.units_per_step
     return deliveries
+
+
+def draw_leaks(
+    out_of_stock: Bools, config: StockConfig, quantity: QuantityConfig, rng: np.random.Generator
+) -> Ints:
+    """Small sales that the real files show in a few flagged hours. They ignore demand."""
+    leaks = out_of_stock & (rng.random(out_of_stock.shape) < config.leak_share)
+    steps = rng.integers(1, config.leak_max_steps, out_of_stock.shape, endpoint=True)
+    return leaks * steps * quantity.units_per_step

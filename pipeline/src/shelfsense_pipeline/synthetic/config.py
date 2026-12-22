@@ -92,6 +92,8 @@ class StockConfig:
     restock_first_hour: int
     restock_last_hour: int
     restock_cover: float
+    leak_share: float
+    leak_max_steps: int
 
 
 @dataclass(frozen=True, slots=True)
