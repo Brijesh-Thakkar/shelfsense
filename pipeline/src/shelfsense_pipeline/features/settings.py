@@ -14,6 +14,8 @@ FEATURE_SETTINGS: Final = Path("config/features.yaml")
 class FeatureSettings:
     max_features: int
     max_horizon: int
+    min_history_days: int
+    horizon_seed: int
     lag_days: Sequence[int]
     same_weekday_weeks: Sequence[int]
     mean_windows: Sequence[int]

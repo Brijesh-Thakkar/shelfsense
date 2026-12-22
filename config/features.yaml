@@ -5,6 +5,11 @@ max_features: 60
 # Forecasts are made for 1 to this many days after as_of.
 max_horizon: 7
 
+# Training rows: one per series and target day, each with a random horizon from 1 to max_horizon.
+# as_of is at least this many days into the data. From there last week's same weekday always exists.
+min_history_days: 7
+horizon_seed: 20240328
+
 # Recent levels. Lag days count back from as_of, so 0 is as_of itself. Windows end on as_of.
 lag_days: [0, 1, 2, 3, 4, 5, 6]
 # Weeks before the target day.
