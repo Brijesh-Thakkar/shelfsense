@@ -48,3 +48,14 @@ jobs:
           package-manager-cache: false
       # Runs `npm ci` first, because a fresh clone has no node_modules.
       - run: make check-node
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # Gitleaks needs every commit, not just the newest.
+      - run: make scan-secrets
