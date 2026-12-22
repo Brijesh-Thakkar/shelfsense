@@ -109,3 +109,17 @@ def test_hourly_sales_in_steps_leave_out_zero_hours(day: DayMaker, table: TableM
 
     assert facts.hourly_sales_in_steps(rows, 0.1, TOLERANCE) == 2 / 4
     assert facts.daily_sales_in_steps(rows, 0.1, TOLERANCE) == 1
+
+
+def test_in_stock_weeks_need_every_day_in_stock(day: DayMaker, table: TableMaker) -> None:
+    # The last day is outside the week. Product 2 is out once, and product 3 only at night.
+    rows = table(
+        *(day(product_id=product, dt=dt) for product in (1, 4) for dt in DAYS[:2]),
+        day(dt=DAYS[2], out=[10]),
+        day(product_id=2, dt=DAYS[0]),
+        day(product_id=2, dt=DAYS[1], out=[10]),
+        day(product_id=3, dt=DAYS[0], out=[23]),
+        day(product_id=3, dt=DAYS[1]),
+    )
+
+    assert facts.in_stock_weeks(rows, DAYS[:2]) == 3 / 4

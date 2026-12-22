@@ -5,7 +5,7 @@ from collections.abc import Sequence
 import polars as pl
 
 from shelfsense_pipeline.dataset.rules import is_missing
-from shelfsense_pipeline.dataset.validate import count_days
+from shelfsense_pipeline.dataset.validate import SERIES, count_days
 from shelfsense_pipeline.profile.hours import (
     CLOSING_HOUR,
     STOCK_HOURS,
@@ -108,3 +108,10 @@ def hourly_sales_in_steps(rows: pl.LazyFrame, step: float, tolerance: float) -> 
         lambda hour: (sale(hour) > 0) & is_multiple(sale(hour), step, tolerance), hours
     )
     return measure(rows, whole / count_hours(lambda hour: sale(hour) > 0, hours))
+
+
+def in_stock_weeks(rows: pl.LazyFrame, week: Sequence[str]) -> float:
+    """Share of series with no flagged hour from 6 to 21 on any day of the week."""
+    never_out = (pl.col("stock_hour6_22_cnt") == 0).all().alias("never_out")
+    weeks = rows.filter(pl.col("dt").is_in(week)).group_by(SERIES).agg(never_out)
+    return measure(weeks, pl.col("never_out").mean())
