@@ -74,5 +74,5 @@ def test_no_other_code_names_the_raw_folder() -> None:
         if any(name in path.read_text(encoding="utf-8") for name in ("data/raw", "RAW_FOLDER"))
     }
 
-    # The command only passes the folder on.
-    assert users == {"dataset/files.py", "dataset/__main__.py"}
+    # The commands only pass the folder on.
+    assert users == {"dataset/files.py", "dataset/__main__.py", "profile/__main__.py"}
