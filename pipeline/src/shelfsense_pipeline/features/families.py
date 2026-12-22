@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import Final
 
 import numpy as np
+import polars as pl
 
 from shelfsense_pipeline.features.panel import Array
 from shelfsense_pipeline.features.settings import FeatureSettings
@@ -140,3 +141,28 @@ def weather(view: View, ask: Ask, settings: FeatureSettings) -> Features:
         found[f"{name}_last_day"] = view.history(name)[ask.series, -1]
         found[f"{name}_mean_{days}d"] = mean(window(view, name, days))[ask.series]
     return found
+
+
+def group_levels(view: View, ask: Ask, settings: FeatureSettings) -> Features:
+    """Medians, because a few products sell about 20 times the usual (docs/decisions/0009)."""
+    found = {}
+    for days in settings.group_windows:
+        level = pl.Series(mean(window(view, ask.demand, days)), nan_to_null=True)
+        for group, column in settings.groups.items():
+            members = pl.DataFrame({"group": view.history(column)[:, -1], "level": level})
+            median = members.select(pl.col("level").median().over("group")).to_series()
+            found[f"{group}_level_{days}d"] = median.to_numpy()[ask.series]
+    return found
+
+
+# The names match the families in `config/features.yaml`, in the same order.
+FAMILIES: Final[Mapping[str, Family]] = {
+    "recent_levels": recent_levels,
+    "trend": trend,
+    "stockouts": stockouts,
+    "discount_zeros": discount_zeros,
+    "plan": plan,
+    "calendar": calendar,
+    "weather": weather,
+    "group_levels": group_levels,
+}

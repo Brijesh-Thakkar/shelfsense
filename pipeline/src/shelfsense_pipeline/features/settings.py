@@ -23,6 +23,8 @@ class FeatureSettings:
     zero_discount_windows: Sequence[int]
     discount_level_window: int
     weather_window: int
+    group_windows: Sequence[int]
+    groups: Mapping[str, str]
     features: Mapping[str, Mapping[str, str]]
 
     @property

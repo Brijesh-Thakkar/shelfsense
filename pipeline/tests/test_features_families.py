@@ -207,3 +207,35 @@ def test_the_weather_average_needs_a_full_window(
 
     assert len(missing(found)) == 4
     assert missing(found) == {name for name in found if name.endswith("_mean_7d")}
+
+
+def test_group_levels_are_medians_over_all_series_of_the_group() -> None:
+    # The fourth series sells far more than the others, and is not asked for.
+    demand = np.array([1.0, 2.0, 6.0, 500.0])[:, None] * np.ones(28)
+    group = {
+        "first_category_id": [7, 7, 7, 8],
+        "store_id": [1, 2, 2, 2],
+        "city_id": [5, 5, 5, 5],
+    }
+    codes: dict[str, Any] = {
+        name: np.tile(np.array(ids)[:, None], 28) for name, ids in group.items()
+    }
+
+    found = run(families.group_levels, make_view(demand=demand, **codes), [0, 1], [1, 7])
+
+    for days in (7, 28):
+        assert found[f"category_level_{days}d"] == [2, 2]
+        assert found[f"store_level_{days}d"] == [1, 6]
+        assert found[f"city_level_{days}d"] == [4, 4]
+
+
+def test_group_levels_are_missing_until_the_window_is_full() -> None:
+    codes: dict[str, Any] = dict.fromkeys(SETTINGS.groups.values(), np.ones((2, 27)))
+
+    found = run(families.group_levels, make_view(demand=np.ones((2, 27)), **codes), [0], [1])
+
+    assert missing(found) == {"category_level_28d", "store_level_28d", "city_level_28d"}
+
+
+def test_the_families_match_the_list() -> None:
+    assert list(families.FAMILIES) == list(SETTINGS.features)

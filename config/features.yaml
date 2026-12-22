@@ -27,6 +27,10 @@ discount_level_window: 7
 # Weather, up to as_of only.
 weather_window: 7
 
+# Group levels: the median, over the series of a group, of each series' recent average demand.
+group_windows: [7, 28]
+groups: { category: first_category_id, store: store_id, city: city_id }
+
 # Every feature by family, each with one line that says what it is. The builder fails when this list
 # and the features it made differ. Only features of the `plan` family may depend on the plan.
 features:
@@ -79,3 +83,10 @@ features:
     avg_humidity_mean_7d: Average humidity over the last 7 days.
     avg_wind_level_last_day: Average wind level on as_of.
     avg_wind_level_mean_7d: Average wind level over the last 7 days.
+  group_levels:
+    category_level_7d: Median over the first-level category of the 7-day average demand per series.
+    store_level_7d: Median over the store of the 7-day average demand per series.
+    city_level_7d: Median over the city of the 7-day average demand per series.
+    category_level_28d: Median over the first-level category of the 28-day average demand per series.
+    store_level_28d: Median over the store of the 28-day average demand per series.
+    city_level_28d: Median over the city of the 28-day average demand per series.
