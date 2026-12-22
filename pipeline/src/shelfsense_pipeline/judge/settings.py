@@ -47,10 +47,17 @@ class RandomHours:
 
 
 @dataclass(frozen=True, slots=True)
+class FullDays:
+    share: float
+    seed: int
+
+
+@dataclass(frozen=True, slots=True)
 class JudgeSettings:
     pretend_stock: PretendStock
     fit: FitSettings
     random_hours: RandomHours
+    full_days: FullDays
 
 
 def load_judge_settings(path: Path) -> JudgeSettings:
@@ -64,5 +71,6 @@ def load_judge_settings(path: Path) -> JudgeSettings:
             "pretend_stock": PretendStock(**stock | {"factor": Factor(**stock["factor"])}),
             "fit": FitSettings(**fit | {"days": DaySpan(**fit["days"])} | ranges),
             "random_hours": RandomHours(**raw["random_hours"]),
+            "full_days": FullDays(**raw["full_days"]),
         }
     )

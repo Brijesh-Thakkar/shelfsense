@@ -31,3 +31,9 @@ random_hours:
   # The chance that a block ends on a day, as a part of the missing rate.
   block_chance: 0.1
   seed: 20240329
+
+# Hiding whole days: this share of the in-stock days, chosen at random. It is the real share of days
+# that are out of stock all day (PRD section 3).
+full_days:
+  share: 0.04
+  seed: 20240330
