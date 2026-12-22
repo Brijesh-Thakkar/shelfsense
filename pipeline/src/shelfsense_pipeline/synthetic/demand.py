@@ -1,0 +1,22 @@
+"""True demand by series, day and hour: what customers wanted, before any stockout."""
+
+import numpy as np
+import polars as pl
+
+from shelfsense_pipeline.synthetic.config import DemandConfig
+from shelfsense_pipeline.synthetic.types import Floats
+
+
+def draw_levels(series: pl.DataFrame, config: DemandConfig, rng: np.random.Generator) -> Floats:
+    """Expected first-day demand of each series: some products and stores sell more."""
+
+    def factors(spread: float, count: int) -> Floats:
+        # The shift keeps the average factor at 1.
+        return rng.lognormal(-(spread**2) / 2, spread, count)
+
+    product = series["product_id"].to_numpy()
+    store = series["store_id"].to_numpy()
+    by_product: Floats = factors(config.product_spread, product.max() + 1)[product]
+    by_store: Floats = factors(config.store_spread, store.max() + 1)[store]
+    by_series = factors(config.series_spread, series.height)
+    return config.daily_mean * by_product * by_store * by_series

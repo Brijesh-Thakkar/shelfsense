@@ -63,6 +63,14 @@ class PromotionConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class DemandConfig:
+    daily_mean: float
+    product_spread: float
+    store_spread: float
+    series_spread: float
+
+
+@dataclass(frozen=True, slots=True)
 class SyntheticConfig:
     seed: int
     size: SizeConfig
@@ -70,6 +78,7 @@ class SyntheticConfig:
     weather: WeatherConfig
     catalogue: CatalogueConfig
     promotions: PromotionConfig
+    demand: DemandConfig
 
 
 def load_config(path: Path, size: str) -> SyntheticConfig:
@@ -85,4 +94,5 @@ def load_config(path: Path, size: str) -> SyntheticConfig:
         weather=WeatherConfig(**raw["weather"]),
         catalogue=CatalogueConfig(**raw["catalogue"]),
         promotions=PromotionConfig(**raw["promotions"]),
+        demand=DemandConfig(**raw["demand"]),
     )

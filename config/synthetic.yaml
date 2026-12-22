@@ -58,3 +58,11 @@ promotions:
   # Share of days with activity_flag 1, without and with a discount.
   activity_share_full_price: 0.2
   activity_share_discounted: 0.8
+
+demand:
+  # Expected daily demand of an average series on the first day. The real scale is normalised.
+  daily_mean: 0.95
+  # Spread of the log-normal factors that make products, stores and pairs differ.
+  product_spread: 0.6
+  store_spread: 0.25
+  series_spread: 0.3
