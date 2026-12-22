@@ -17,6 +17,7 @@ check-python: lint-python
 	uv lock --check
 	$(RUN) mypy
 	$(RUN) pytest
+	$(RUN) coverage report --include='*/recovery/*' --fail-under=90
 
 lint-python:
 	$(RUN) ruff check
@@ -163,6 +164,25 @@ list-features:
 .PHONY: measure-features
 measure-features:
 	$(RUN) python -m shelfsense_pipeline.features measure
+
+# Recover demand up to a cutoff day, for example `make recover METHOD=r1 CUTOFF=62`. It prints a
+# summary, and saves the table only with OUT=some/file.parquet.
+METHOD ?= r1
+CUTOFF ?= 62
+.PHONY: recover
+recover:
+	$(RUN) python -m shelfsense_pipeline.recovery recover --method $(METHOD) --cutoff $(CUTOFF) \
+		$(if $(OUT),--out $(OUT))
+
+# The usual share of a day's demand in each hour, for the three largest categories.
+.PHONY: recover-pattern
+recover-pattern:
+	$(RUN) python -m shelfsense_pipeline.recovery pattern --cutoff $(CUTOFF)
+
+# How much R1 changes when hours 0 to 5 always count as observed. A report, never used to choose.
+.PHONY: recover-nights
+recover-nights:
+	$(RUN) python -m shelfsense_pipeline.recovery nights --cutoff $(CUTOFF)
 
 # Gate G1, on the real data. It writes docs/gates/G1.md and fails if any check fails. Commit first.
 .PHONY: gate-g1

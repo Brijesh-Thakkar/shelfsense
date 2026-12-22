@@ -79,6 +79,11 @@ docs/      PRD, data profile, model card, threat model, runbooks, decisions
 - `make list-features`: every feature with its description, and the total.
 - `make measure-features`: build every training row from the real data, and show the time and peak
   memory. It saves nothing.
+- `make recover METHOD=r1 CUTOFF=62`: recover demand on days 1 to 62 with one method, and print a
+  summary. It saves nothing unless you add `OUT=some/file.parquet`.
+- `make recover-pattern CUTOFF=62`: the hourly pattern of the three largest categories.
+- `make recover-nights CUTOFF=62`: how much R1 changes when hours 0 to 5 always count as observed. It
+  is a report. Never choose by it.
 - `make gate-g1`: run gate G1 on the real data and write `docs/gates/G1.md`. It fails if any check
   fails or if work is not committed, so commit first. Never edit that file by hand.
 - `make synthetic`: build the fake dataset in `.cache/synthetic`. Never report its numbers.
