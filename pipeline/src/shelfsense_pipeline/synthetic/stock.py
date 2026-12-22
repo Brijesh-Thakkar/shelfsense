@@ -1,0 +1,23 @@
+"""Stock and stockouts: what the shop could sell, and what the dataset therefore shows."""
+
+import numpy as np
+
+from shelfsense_pipeline.synthetic.types import Bools, Ints
+
+
+def sell_until_empty(demand: Ints, deliveries: Ints) -> tuple[Ints, Bools]:
+    """Sell each day's stock hour by hour. Demand with no stock left is lost.
+
+    Both inputs have hours on the last axis. A delivery arrives as its hour starts, and nothing is
+    kept for the next day. An hour is out of stock when it starts with none, so the hour in which an
+    item runs out is not flagged, although only part of its demand was served.
+    """
+    sales = np.zeros_like(demand)
+    out_of_stock = np.zeros(demand.shape, dtype=np.bool_)
+    on_hand = np.zeros(demand.shape[:-1], dtype=np.int64)
+    for hour in range(demand.shape[-1]):
+        on_hand = on_hand + deliveries[..., hour]
+        out_of_stock[..., hour] = on_hand == 0
+        sales[..., hour] = np.minimum(on_hand, demand[..., hour])
+        on_hand = on_hand - sales[..., hour]
+    return sales, out_of_stock
