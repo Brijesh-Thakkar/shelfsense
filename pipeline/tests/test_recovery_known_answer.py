@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 import polars as pl
 import pytest
+from shelfsense_pipeline.judge.metrics import COVERAGE, WAPE, WPE, measure
 from shelfsense_pipeline.recovery.groups import make_groups
 from shelfsense_pipeline.recovery.history import read_history
 from shelfsense_pipeline.recovery.pattern import learn_pattern
@@ -67,3 +68,34 @@ def test_r1_returns_actual_sales_exactly_without_a_stockout(rows: pl.DataFrame) 
     assert (both["observed_share"] == 1).all()
     assert both["recovered"].equals(both["sale_amount"])
     assert recovered.filter(pl.col("recovered") > pl.col("actual_sales")).height > 10_000
+
+
+@pytest.fixture(scope="module")
+def truth(config: SyntheticConfig) -> pl.DataFrame:
+    """The demand that customers really had, which no method may see."""
+    data = generate(config, np.random.default_rng(config.seed))
+    return data.true_demand.select(
+        pl.col("store_id", "product_id").cast(pl.Int32),
+        pl.col("dt").str.to_date(),
+        truth=pl.col("demand_amount"),
+    )
+
+
+def test_r2_comes_close_to_true_demand(rows: pl.DataFrame, truth: pl.DataFrame) -> None:
+    """On all days with a stockout from the first model on, in total and day by day."""
+    totals, errors = {}, {}
+    for method in ("r0", "r1", "r2"):
+        found = recover(rows.lazy(), CUTOFF, method, SETTINGS).join(
+            truth, on=["store_id", "product_id", "dt"], validate="1:1"
+        )
+        hidden = found.filter(pl.col("observed_share") < 1, pl.col("dt") >= date(2024, 4, 18))
+        assert hidden.height > 10_000
+        totals[method], errors[method] = measure(hidden, WPE) or 0, measure(hidden, WAPE) or 0
+        coverage = measure(hidden, COVERAGE)
+
+        shown = "none" if coverage is None else f"{coverage:.1%}"
+        print(f"{method}: total {totals[method]:+.1%}, WAPE {errors[method]:.1%}, range {shown}")
+
+    assert abs(totals["r2"]) < 0.05
+    assert abs(totals["r2"]) < abs(totals["r0"])
+    assert errors["r2"] < min(errors["r0"], errors["r1"])
