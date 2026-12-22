@@ -22,3 +22,17 @@ calendar:
     - 2024-05-02
     - 2024-05-03
     - 2024-06-10
+
+# One draw per city and day. Units follow the real columns.
+weather:
+  rainy_share: 0.5
+  rain_mean: 4.0
+  temperature_first_day: 16.0
+  temperature_last_day: 29.0
+  temperature_spread: 2.5
+  humidity_mean: 75.0
+  humidity_spread: 9.0
+  humidity_max: 100.0
+  wind_mean: 2.0
+  wind_spread: 0.5
+  decimals: 2

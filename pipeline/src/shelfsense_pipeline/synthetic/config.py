@@ -26,10 +26,26 @@ class CalendarConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class WeatherConfig:
+    rainy_share: float
+    rain_mean: float
+    temperature_first_day: float
+    temperature_last_day: float
+    temperature_spread: float
+    humidity_mean: float
+    humidity_spread: float
+    humidity_max: float
+    wind_mean: float
+    wind_spread: float
+    decimals: int
+
+
+@dataclass(frozen=True, slots=True)
 class SyntheticConfig:
     seed: int
     size: SizeConfig
     calendar: CalendarConfig
+    weather: WeatherConfig
 
 
 def load_config(path: Path, size: str) -> SyntheticConfig:
@@ -42,4 +58,5 @@ def load_config(path: Path, size: str) -> SyntheticConfig:
         seed=raw["seed"],
         size=SizeConfig(**sizes[size]),
         calendar=CalendarConfig(**raw["calendar"]),
+        weather=WeatherConfig(**raw["weather"]),
     )

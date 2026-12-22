@@ -3,7 +3,8 @@
 from datetime import date, timedelta
 from itertools import pairwise
 
-from shelfsense_pipeline.synthetic.calendar import list_days, non_working_days
+import numpy as np
+from shelfsense_pipeline.synthetic.calendar import draw_weather, list_days, non_working_days
 from shelfsense_pipeline.synthetic.config import SyntheticConfig
 
 
@@ -24,3 +25,13 @@ def test_weekends_and_holidays_are_non_working(tiny_config: SyntheticConfig) -> 
     flags = non_working_days([friday, saturday, sunday, monday, labour_day], tiny_config.calendar)
 
     assert flags.tolist() == [0, 1, 1, 0, 1]
+
+
+def test_weather_is_plausible_for_each_city_and_day(tiny_config: SyntheticConfig) -> None:
+    weather = draw_weather(3, 97, tiny_config.weather, np.random.default_rng(0))
+
+    assert {values.shape for values in weather.values()} == {(3, 97)}
+    assert weather["precpt"].min() == 0 < weather["precpt"].max()
+    assert weather["avg_wind_level"].min() >= 0
+    assert 0 <= weather["avg_humidity"].min() <= weather["avg_humidity"].max() <= 100
+    assert weather["avg_temperature"][:, -14:].mean() > weather["avg_temperature"][:, :14].mean()
