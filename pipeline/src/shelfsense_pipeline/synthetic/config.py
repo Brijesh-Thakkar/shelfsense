@@ -55,6 +55,9 @@ class PromotionConfig:
     deepest_discount: float
     lightest_discount: float
     decimals: int
+    zero_share: float
+    above_one_share: float
+    highest_mistake: float
 
 
 @dataclass(frozen=True, slots=True)

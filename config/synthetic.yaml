@@ -51,3 +51,7 @@ promotions:
   deepest_discount: 0.5
   lightest_discount: 0.95
   decimals: 3
+  # Recording mistakes, as in the real files. Demand follows the real price, not the mistake.
+  zero_share: 0.004
+  above_one_share: 0.002
+  highest_mistake: 1.2

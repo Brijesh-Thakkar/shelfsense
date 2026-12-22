@@ -14,3 +14,14 @@ def draw_discounts(
     depth = rng.uniform(config.deepest_discount, config.lightest_discount, shape)
     blocks = np.where(rng.random(shape) < config.promoted_share, depth, 1.0)
     return np.repeat(blocks, config.block_days, axis=1)[:, :days].round(config.decimals)
+
+
+def record_discounts(
+    discounts: Floats, config: PromotionConfig, rng: np.random.Generator
+) -> Floats:
+    """The discount as the dataset shows it: a few are wrongly 0, and a few are above 1."""
+    luck = rng.random(discounts.shape)
+    too_high = rng.uniform(1.0, config.highest_mistake, discounts.shape).round(config.decimals)
+    is_zero = luck < config.zero_share
+    is_high = ~is_zero & (luck < config.zero_share + config.above_one_share)
+    return np.select([is_zero, is_high], [0.0, too_high], discounts)
