@@ -21,6 +21,10 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    # typescript-eslint supports only TypeScript <6.1.0. Remove when it supports TypeScript 7.
+    ignore:
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     groups:
       npm-minor-and-patch:
         patterns: ["*"]
