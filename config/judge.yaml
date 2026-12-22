@@ -1,0 +1,20 @@
+# Settings of the judge of demand recovery. See docs/decisions/0012 and 0013.
+
+# The pretend stock of a day is a base level times a random factor.
+pretend_stock:
+  # The base level looks at this many days before the day.
+  days_before: 14
+  # The factor is log-normal: exp(center + spread x a standard normal number). Fitted once by
+  # `make fit-judge` on `fit.days`, then frozen here before any score was computed.
+  factor: { center: 0.1, spread: 0.44 }
+  seed: 20240328
+
+# How the two numbers of the factor were found.
+fit:
+  days: { first: 43, last: 62 }
+  center: { min: -1, max: 2 }
+  spread: { min: 0.05, max: 2 }
+  step: 0.01
+  # Stop when the real and the pretend run-out hours are further apart than this, as cumulative
+  # shares.
+  largest_gap: 0.05
