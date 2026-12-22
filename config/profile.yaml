@@ -42,3 +42,7 @@ validation_folds:
 
 # An hour is judged in the flag check only when both flags have at least this many rows.
 flag_check_min_rows: 1000
+
+# Demand tiers use these days only. They end before the first validation fold, so they cannot leak.
+tier_days: { first: 1, last: 62 }
+tier_level_decimals: 6

@@ -57,6 +57,10 @@ class DaySpan:
     first: int
     last: int
 
+    def of(self, days: Sequence[str]) -> Sequence[str]:
+        """The dates of this span, when `days` starts at day 1."""
+        return days[self.first - 1 : self.last]
+
 
 @dataclass(frozen=True, slots=True)
 class ProfileSettings:
@@ -65,6 +69,8 @@ class ProfileSettings:
     last_week: DaySpan
     validation_folds: Sequence[DaySpan]
     flag_check_min_rows: int
+    tier_days: DaySpan
+    tier_level_decimals: int
 
 
 def read_published(raw: dict[str, Any]) -> Published:
@@ -80,6 +86,7 @@ def load_profile_settings(path: Path) -> ProfileSettings:
             "published": {name: read_published(fact) for name, fact in raw["published"].items()},
             "first_week": DaySpan(**raw["first_week"]),
             "last_week": DaySpan(**raw["last_week"]),
+            "tier_days": DaySpan(**raw["tier_days"]),
             "validation_folds": [DaySpan(**fold) for fold in raw["validation_folds"]],
         }
     )

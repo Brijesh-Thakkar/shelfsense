@@ -37,6 +37,10 @@ def test_the_folds_are_the_four_weeks_of_the_prd() -> None:
     assert settings.last_week == DaySpan(84, 90)
 
 
+def test_a_span_includes_both_ends() -> None:
+    assert DaySpan(2, 3).of(["a", "b", "c", "d"]) == ["b", "c"]
+
+
 @pytest.mark.parametrize("name", ["decimals:", "first_week:", "high:"])
 def test_a_misspelt_setting_is_rejected(tmp_path: Path, name: str) -> None:
     bad = tmp_path / "bad.yaml"
