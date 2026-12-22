@@ -41,7 +41,12 @@ def with_changed_row(
     return row, errors(pl.DataFrame(rows, schema=SALES_SCHEMA))
 
 
-def test_clean_synthetic_data_breaks_no_row_rule(tiny: Dataset) -> None:
+def key_of(frame: pl.DataFrame, index: int) -> str:
+    row = frame.row(index, named=True)
+    return f"store_id {row['store_id']}, product_id {row['product_id']}, dt {row['dt']}"
+
+
+def test_clean_synthetic_data_breaks_no_rule(tiny: Dataset) -> None:
     for split, frame in (("train", tiny.train), ("eval", tiny.eval)):
         days = SETTINGS.periods["train" if split == "train" else "eval"].days()
         assert validate(frame.lazy(), days, SETTINGS).errors == []
@@ -112,9 +117,33 @@ def test_float_rounding_is_not_an_error(clean: pl.DataFrame) -> None:
 
 @pytest.mark.parametrize("value", ["2024-06-26", "2024-3-28", "yesterday"])
 def test_a_wrong_date_is_caught(clean: pl.DataFrame, value: str) -> None:
-    _, found = with_changed_row(clean, set_to("dt", value))
+    row, found = with_changed_row(clean, set_to("dt", value))
 
-    assert Finding("dt outside 2024-03-28 to 2024-06-25", 1, found[0].examples) in found
+    series = f"store_id {row['store_id']}, product_id {row['product_id']}"
+    assert found[0] == Finding("dt outside 2024-03-28 to 2024-06-25", 1, [f"{series}, dt {value}"])
+    assert [(finding.rule, finding.count) for finding in found[1:]] == [("missing day", 1)]
+
+
+def test_duplicate_keys_are_caught(clean: pl.DataFrame) -> None:
+    found = errors(pl.concat([clean, clean[[4]], clean[[4]], clean[[100]]]))
+
+    assert found == [Finding("duplicate key", 3, [key_of(clean, 4), key_of(clean, 100)])]
+
+
+def test_missing_days_are_caught(clean: pl.DataFrame) -> None:
+    gaps = [0, 7, 8, 179]  # The first day, two in the middle and the last day.
+    kept = clean.with_row_index().filter(~pl.col("index").is_in(gaps)).drop("index")
+
+    assert errors(kept) == [Finding("missing day", 4, [key_of(clean, gap) for gap in gaps[:3]])]
+
+
+def test_a_missing_key_is_caught(clean: pl.DataFrame) -> None:
+    _, found = with_changed_row(clean, set_to("dt", None))
+
+    assert [(finding.rule, finding.count) for finding in found] == [
+        ("missing value in dt", 1),
+        ("missing day", 1),
+    ]
 
 
 def test_every_problem_is_reported_with_at_most_three_examples(clean: pl.DataFrame) -> None:

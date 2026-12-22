@@ -10,7 +10,8 @@ from shelfsense_pipeline.dataset.rules import ODDITY_RULES, error_rules
 from shelfsense_pipeline.dataset.settings import ValidationSettings
 from shelfsense_pipeline.schema import SALES_SCHEMA
 
-KEY: Final = ("store_id", "product_id", "dt")
+SERIES: Final = ("store_id", "product_id")
+KEY: Final = (*SERIES, "dt")
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,14 +65,48 @@ def check_rows(
             yield Finding(name, count, describe_keys(broken.collect(engine="streaming")))
 
 
+def count_days(rows: pl.LazyFrame, days: Sequence[str]) -> pl.DataFrame:
+    """One line per series, so later steps work on a small table and not on every row."""
+    dt = pl.col("dt")
+    return (
+        rows.group_by(SERIES)
+        .agg(
+            repeated=pl.len() - dt.n_unique(),
+            missing=len(days) - dt.filter(dt.is_in(days)).n_unique(),
+        )
+        .sort(SERIES)
+        .collect(engine="streaming")
+    )
+
+
+def check_series(
+    rows: pl.LazyFrame, series: pl.DataFrame, days: Sequence[str], max_examples: int
+) -> Iterator[Finding]:
+    """Each series must have every day exactly once."""
+    if repeated := int(series["repeated"].sum()):
+        some = series.filter(pl.col("repeated") > 0).head(max_examples).lazy().select(SERIES)
+        keys = rows.join(some, on=SERIES, how="semi", nulls_equal=True).group_by(KEY).len()
+        examples = keys.filter(pl.col("len") > 1).select(KEY).sort(KEY).head(max_examples)
+        yield Finding("duplicate key", repeated, describe_keys(examples.collect()))
+    if missing := int(series["missing"].sum()):
+        some = series.filter(pl.col("missing") > 0).head(max_examples).lazy().select(SERIES)
+        wanted = some.join(pl.LazyFrame({"dt": days}), how="cross")
+        absent = wanted.join(rows, on=KEY, how="anti", nulls_equal=True)
+        examples = absent.sort(KEY).head(max_examples)
+        yield Finding("missing day", missing, describe_keys(examples.collect(engine="streaming")))
+
+
 def validate(rows: pl.LazyFrame, days: Sequence[str], settings: ValidationSettings) -> Report:
     schema = rows.collect_schema()
     usable = {name for name, dtype in SALES_SCHEMA.items() if schema.get(name) == dtype}
     limit = settings.max_examples
+    errors = [
+        *check_schema(schema),
+        *check_rows(rows, error_rules(settings, days), usable, limit),
+    ]
+    if usable.issuperset(KEY):
+        errors += check_series(rows, count_days(rows, days), days, limit)
     return Report(
-        errors=[
-            *check_schema(schema),
-            *check_rows(rows, error_rules(settings, days), usable, limit),
-        ],
+        errors=errors,
         oddities=list(check_rows(rows, ODDITY_RULES, usable, limit)),
     )
