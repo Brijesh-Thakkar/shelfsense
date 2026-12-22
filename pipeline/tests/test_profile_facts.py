@@ -129,3 +129,9 @@ def test_average_daily_sales_use_only_the_week(day: DayMaker, table: TableMaker)
     rows = table(day({8: 1}), day({8: 2}, dt=DAYS[1]), day({8: 9}, dt=DAYS[2]))
 
     assert facts.average_daily_sales(rows, DAYS[:2]) == 1.5
+
+
+def test_non_working_days(day: DayMaker, table: TableMaker) -> None:
+    rows = table(day(), day(holiday_flag=0), day(holiday_flag=0), day(holiday_flag=0))
+
+    assert facts.non_working_days(rows) == 1 / 4

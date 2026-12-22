@@ -120,3 +120,8 @@ def in_stock_weeks(rows: pl.LazyFrame, week: Sequence[str]) -> float:
 def average_daily_sales(rows: pl.LazyFrame, week: Sequence[str]) -> float:
     """Mean sales of one series on one day, over the days of the week."""
     return measure(rows, pl.col("sale_amount").filter(pl.col("dt").is_in(week)).mean())
+
+
+def non_working_days(rows: pl.LazyFrame) -> float:
+    """Share of rows with holiday_flag 1, which marks weekends as well as holidays."""
+    return measure(rows, (pl.col("holiday_flag") == 1).mean())
