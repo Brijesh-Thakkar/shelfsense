@@ -1,0 +1,19 @@
+"""Each fact is measured on a tiny table whose answer is worked out by hand."""
+
+from collections.abc import Callable
+
+import polars as pl
+from shelfsense_pipeline.profile import facts
+
+type DayMaker = Callable[..., dict[str, object]]
+type TableMaker = Callable[..., pl.LazyFrame]
+
+DAYS = ["2024-03-28", "2024-03-29", "2024-03-30"]
+ALL_DAY = range(6, 22)
+TOLERANCE = 1e-6
+
+
+def test_missing_values_count_nulls_and_nan(day: DayMaker, table: TableMaker) -> None:
+    rows = table(day(), day(discount=None), day(precpt=float("nan"), city_id=None))
+
+    assert facts.missing_values(rows) == 3
