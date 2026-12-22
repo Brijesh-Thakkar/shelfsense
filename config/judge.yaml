@@ -37,3 +37,11 @@ random_hours:
 full_days:
   share: 0.04
   seed: 20240330
+
+# Weekly cutoffs. Each day is scored in the week that ends at its cutoff (docs/decisions/0010).
+cutoffs:
+  tuning: [49, 56, 62]
+  judging: [69, 76, 83, 90]
+
+# The report groups days by how many hours were hidden. Each number ends a group.
+hours_hidden_groups: [4, 8, 12, 16, 24]

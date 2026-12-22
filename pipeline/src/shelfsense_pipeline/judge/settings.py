@@ -1,5 +1,6 @@
 """Typed settings, read from `config/judge.yaml`."""
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
@@ -58,6 +59,8 @@ class JudgeSettings:
     fit: FitSettings
     random_hours: RandomHours
     full_days: FullDays
+    cutoffs: Mapping[str, Sequence[int]]
+    hours_hidden_groups: Sequence[int]
 
 
 def load_judge_settings(path: Path) -> JudgeSettings:
