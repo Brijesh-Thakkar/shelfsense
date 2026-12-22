@@ -177,7 +177,7 @@ def test_calendar() -> None:
     found = run(families.calendar, make_view(demand=[[1.0]]), [0, 0, 0], [1, 6, 7])
 
     assert AS_OF.weekday() == 0
-    assert found == {"target_weekday": [1, 6, 0], "horizon": [1, 6, 7]}
+    assert found == {"target_weekday": [1, 6, 0], "days_ahead": [1, 6, 7]}
 
 
 @pytest.fixture

@@ -129,7 +129,7 @@ def plan(view: View, ask: Ask, settings: FeatureSettings) -> Features:
 def calendar(view: View, ask: Ask, _: FeatureSettings) -> Features:
     return {
         "target_weekday": (view.as_of.weekday() + ask.horizon) % 7,
-        "horizon": ask.horizon,
+        "days_ahead": ask.horizon,
     }
 
 

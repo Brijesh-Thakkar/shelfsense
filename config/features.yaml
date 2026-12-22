@@ -73,7 +73,7 @@ features:
     plan_non_working_day: 1 when the target day is a weekend or a public holiday, else 0.
   calendar:
     target_weekday: Weekday of the target day, from 0 for Monday to 6 for Sunday.
-    horizon: Days from as_of to the target day, 1 to 7.
+    days_ahead: Days from as_of to the target day, 1 to 7.
   weather:
     precpt_last_day: Rain on as_of.
     precpt_mean_7d: Average rain over the last 7 days.
