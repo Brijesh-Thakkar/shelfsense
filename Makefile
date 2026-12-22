@@ -120,6 +120,11 @@ scan-files:
 		--skip-version-check --scanners vuln,misconfig --include-dev-deps \
 		--severity HIGH,CRITICAL --exit-code 1 .cache/trivy-input
 
+# Fails on any finding. With GH_TOKEN set it also checks the actions against GitHub's advisories.
+.PHONY: scan-workflows
+scan-workflows:
+	$(SCAN) zizmor --no-progress .github
+
 # Repair what Ruff can repair safely.
 fix:
 	$(RUN) ruff check --fix
