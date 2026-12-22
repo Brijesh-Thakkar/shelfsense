@@ -49,12 +49,22 @@ class CatalogueConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class PromotionConfig:
+    block_days: int
+    promoted_share: float
+    deepest_discount: float
+    lightest_discount: float
+    decimals: int
+
+
+@dataclass(frozen=True, slots=True)
 class SyntheticConfig:
     seed: int
     size: SizeConfig
     calendar: CalendarConfig
     weather: WeatherConfig
     catalogue: CatalogueConfig
+    promotions: PromotionConfig
 
 
 def load_config(path: Path, size: str) -> SyntheticConfig:
@@ -69,4 +79,5 @@ def load_config(path: Path, size: str) -> SyntheticConfig:
         calendar=CalendarConfig(**raw["calendar"]),
         weather=WeatherConfig(**raw["weather"]),
         catalogue=CatalogueConfig(**raw["catalogue"]),
+        promotions=PromotionConfig(**raw["promotions"]),
     )

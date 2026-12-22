@@ -43,3 +43,11 @@ catalogue:
   first_categories: 5
   second_per_first: 2
   third_per_second: 2
+
+# 1.0 means no discount. A promotion lasts `block_days`.
+promotions:
+  block_days: 7
+  promoted_share: 0.35
+  deepest_discount: 0.5
+  lightest_discount: 0.95
+  decimals: 3
