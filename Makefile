@@ -108,6 +108,18 @@ audit-python:
 audit-node:
 	npm audit --package-lock-only --audit-level=high
 
+# Known vulnerabilities in the lock files, and unsafe settings in config files. It scans a copy of
+# the files Git tracks, so it sees the same thing here as in CI. The container image scan arrives
+# with the API Dockerfile in M7.
+.PHONY: scan-files
+scan-files:
+	scripts/install-trivy.sh
+	rm -rf .cache/trivy-input
+	git checkout-index --all --prefix=.cache/trivy-input/
+	.cache/bin/trivy filesystem --cache-dir .cache/trivy --quiet --disable-telemetry \
+		--skip-version-check --scanners vuln,misconfig --include-dev-deps \
+		--severity HIGH,CRITICAL --exit-code 1 .cache/trivy-input
+
 # Repair what Ruff can repair safely.
 fix:
 	$(RUN) ruff check --fix
