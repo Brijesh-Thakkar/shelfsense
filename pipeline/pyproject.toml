@@ -3,7 +3,11 @@ name = "shelfsense-pipeline"
 version = "0.0.0"
 description = "ShelfSense data, recovery, forecasting, policy and simulation jobs"
 requires-python = ">=3.15,<3.16"
-dependencies = []
+dependencies = [
+    "numpy>=2.5.5",
+    "polars>=2.2.0",
+    "pyyaml>=6.0.5",
+]
 
 [build-system]
 requires = ["uv_build>=0.14.0,<0.15"]
