@@ -18,3 +18,16 @@ fit:
   # Stop when the real and the pretend run-out hours are further apart than this, as cumulative
   # shares.
   largest_gap: 0.05
+
+# Hiding hours at random, as the official code of the dataset does. See docs/decisions/0014.
+random_hours:
+  # The default of the official command. The paper does not say which rate it used.
+  missing_rate: 0.3
+  # The masks are made in windows of this many days, from day 1.
+  window_days: 30
+  # Blocks of whole days: a length is drawn from this range, and all but one of its days are hidden.
+  shortest_block: 3
+  longest_block: 7
+  # The chance that a block ends on a day, as a part of the missing rate.
+  block_chance: 0.1
+  seed: 20240329
