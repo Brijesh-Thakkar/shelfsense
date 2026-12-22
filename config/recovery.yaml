@@ -40,3 +40,34 @@ minimum_rows:
 
 # For methods with random draws (REC-4): one draw per seed.
 seeds: [20240328, 20240329, 20240330]
+
+# R2, Gamma-Poisson shrinkage. See docs/decisions/0015 and later.
+r2:
+  # The model of expected demand. All of this was set before any score was computed.
+  expected:
+    # Target days from this one teach the model. Seven days before it are known, for the lags.
+    first_training_day: 8
+    # The model takes over on this day, after two weeks of training days. Earlier days use a simple
+    # average.
+    first_model_day: 22
+    # A new model is trained this often, on days before the ones that it predicts.
+    days_per_model: 7
+    # The model learns from this many series, always the same ones, and predicts for all.
+    training_series: 15000
+    series_seed: 20240328
+    # Expected demand is never below this, because the formula divides by it.
+    smallest: 0.01
+    rounds: 200
+    # For LightGBM. The Poisson loss gives a mean, not a median.
+    parameters:
+      objective: poisson
+      learning_rate: 0.05
+      num_leaves: 63
+      min_data_in_leaf: 200
+      feature_fraction: 0.8
+      seed: 20240328
+      deterministic: true
+      force_row_wise: true
+      # The number of threads changes the time, and not the result.
+      num_threads: 6
+      verbosity: -1

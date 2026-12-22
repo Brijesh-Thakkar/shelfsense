@@ -3,16 +3,23 @@
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Final
+from typing import Any, Final
 
 import yaml
 
+from shelfsense_pipeline.features.settings import (
+    FEATURE_SETTINGS,
+    FeatureSettings,
+    load_feature_settings,
+)
 from shelfsense_pipeline.profile.settings import DaySpan
 from shelfsense_pipeline.schema import HOURS_PER_DAY
 
 RECOVERY_SETTINGS: Final = Path("config/recovery.yaml")
 # The methods that weigh a day by the share of it that was seen.
 SCALING_METHODS: Final = ("r1",)
+# The model of expected demand must stay small.
+MOST_ROUNDS: Final = 200
 
 
 @dataclass(frozen=True, slots=True)
@@ -20,6 +27,33 @@ class MinimumRows:
     pattern: int
     series_average: int
     category_median: int
+
+
+@dataclass(frozen=True, slots=True)
+class ExpectedSettings:
+    """The model of expected demand. Days count from 1."""
+
+    first_training_day: int
+    first_model_day: int
+    days_per_model: int
+    training_series: int
+    series_seed: int
+    smallest: float
+    rounds: int
+    parameters: Mapping[str, Any]
+
+    def __post_init__(self) -> None:
+        if not 1 < self.first_training_day < self.first_model_day:
+            raise ValueError("the model needs training days, and each needs a day before it")
+        if not 1 <= self.rounds <= MOST_ROUNDS:
+            raise ValueError(f"rounds must be from 1 to {MOST_ROUNDS}")
+        if self.smallest <= 0:
+            raise ValueError("the smallest expected demand must be above 0")
+
+
+@dataclass(frozen=True, slots=True)
+class GammaPoissonSettings:
+    expected: ExpectedSettings
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,6 +70,8 @@ class RecoverySettings:
     smallest_share_to_scale: float
     minimum_rows: MinimumRows
     seeds: Sequence[int]
+    r2: GammaPoissonSettings
+    features: FeatureSettings
 
     def __post_init__(self) -> None:
         """Runs for a changed copy too, so an experiment cannot use a value that is not allowed."""
@@ -60,7 +96,10 @@ class RecoverySettings:
 
 
 def load_recovery_settings(path: Path) -> RecoverySettings:
-    """Read the settings. A bad value, or a missing or misspelt setting, is an error."""
+    """Read the settings. A bad value, or a missing or misspelt setting, is an error.
+
+    The features are those of the file next to it, because R2 uses them too.
+    """
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     return RecoverySettings(
         **raw
@@ -68,5 +107,7 @@ def load_recovery_settings(path: Path) -> RecoverySettings:
             "tuning_days": DaySpan(**raw["tuning_days"]),
             "judging_days": DaySpan(**raw["judging_days"]),
             "minimum_rows": MinimumRows(**raw["minimum_rows"]),
+            "r2": GammaPoissonSettings(expected=ExpectedSettings(**raw["r2"]["expected"])),
+            "features": load_feature_settings(path.with_name(FEATURE_SETTINGS.name)),
         }
     )
