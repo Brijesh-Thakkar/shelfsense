@@ -1,5 +1,8 @@
 """The finished `tiny` dataset must follow every rule of the real files."""
 
+from datetime import date
+
+import polars as pl
 from shelfsense_pipeline.schema import SALES_SCHEMA
 from shelfsense_pipeline.synthetic.generate import Dataset
 from shelfsense_pipeline.synthetic.summary import summarise
@@ -21,3 +24,26 @@ def test_stockouts_are_about_as_common_as_in_the_real_files(tiny: Dataset) -> No
     assert 0 < shares["days_out_all_day"] < 0.1
     assert 0.8 < shares["partly_out_days_still_out_at_closing"] < 1
     assert 0.01 < shares["flagged_hours_with_a_sale"] < 0.05
+
+
+def test_every_series_has_every_day_once_with_nothing_missing(tiny: Dataset) -> None:
+    for sales, first, last, length in (
+        (tiny.train, date(2024, 3, 28), date(2024, 6, 25), 90),
+        (tiny.eval, date(2024, 6, 26), date(2024, 7, 2), 7),
+    ):
+        expected_days = [day.isoformat() for day in pl.date_range(first, last, eager=True)]
+        per_series = sales.group_by("store_id", "product_id").agg(pl.col("dt").sort())
+
+        assert len(expected_days) == length
+        assert all(days.to_list() == expected_days for days in per_series["dt"])
+        assert sum(sales.null_count().row(0)) == 0
+        assert set(sales["hours_sale"].list.len()) == {24}
+        assert set(sales["hours_stock_status"].list.len()) == {24}
+
+    keys = ["store_id", "product_id"]
+    assert (
+        tiny.train.select(keys)
+        .unique()
+        .sort(keys)
+        .equals(tiny.eval.select(keys).unique().sort(keys))
+    )
