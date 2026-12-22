@@ -2,7 +2,8 @@
 
 import numpy as np
 
-from shelfsense_pipeline.synthetic.types import Bools, Ints
+from shelfsense_pipeline.synthetic.config import QuantityConfig, StockConfig
+from shelfsense_pipeline.synthetic.types import Bools, Floats, Ints
 
 
 def sell_until_empty(demand: Ints, deliveries: Ints) -> tuple[Ints, Bools]:
@@ -21,3 +22,18 @@ def sell_until_empty(demand: Ints, deliveries: Ints) -> tuple[Ints, Bools]:
         sales[..., hour] = np.minimum(on_hand, demand[..., hour])
         on_hand = on_hand - sales[..., hour]
     return sales, out_of_stock
+
+
+def draw_morning_stock(
+    expected: Floats, config: StockConfig, quantity: QuantityConfig, rng: np.random.Generator
+) -> Ints:
+    """Units on the shelf at the start of each day.
+
+    The shop orders from expected demand, never from the demand that then happens, so busy days sell
+    out more often.
+    """
+    cover = config.cover_median * rng.lognormal(0, config.cover_spread, expected.shape)
+    steps_per_item = quantity.units_per_item / quantity.units_per_step
+    steps = np.ceil(expected * cover * steps_per_item).astype(np.int64)
+    arrives = rng.random(expected.shape) >= config.empty_morning_share
+    return steps * arrives * quantity.units_per_step

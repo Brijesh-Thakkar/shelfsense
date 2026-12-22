@@ -84,6 +84,13 @@ class QuantityConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class StockConfig:
+    cover_median: float
+    cover_spread: float
+    empty_morning_share: float
+
+
+@dataclass(frozen=True, slots=True)
 class SyntheticConfig:
     seed: int
     size: SizeConfig
@@ -93,6 +100,7 @@ class SyntheticConfig:
     promotions: PromotionConfig
     demand: DemandConfig
     quantity: QuantityConfig
+    stock: StockConfig
 
 
 def load_config(path: Path, size: str) -> SyntheticConfig:
@@ -110,4 +118,5 @@ def load_config(path: Path, size: str) -> SyntheticConfig:
         promotions=PromotionConfig(**raw["promotions"]),
         demand=DemandConfig(**raw["demand"]),
         quantity=QuantityConfig(**raw["quantity"]),
+        stock=StockConfig(**raw["stock"]),
     )

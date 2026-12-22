@@ -1,9 +1,11 @@
 """Stockouts must come from stock running out, never from a flag drawn by itself."""
 
 import numpy as np
+import pytest
 from hypothesis import example, given
 from hypothesis import strategies as st
-from shelfsense_pipeline.synthetic.stock import sell_until_empty
+from shelfsense_pipeline.synthetic.config import SyntheticConfig
+from shelfsense_pipeline.synthetic.stock import draw_morning_stock, sell_until_empty
 from shelfsense_pipeline.synthetic.types import Ints
 
 # Small amounts, so that stock often meets demand exactly.
@@ -76,3 +78,15 @@ def test_a_delivery_ends_a_stockout() -> None:
 
     assert np.flatnonzero(out).tolist() == list(range(2, 12))
     assert sales[12:].tolist() == [1] * 12
+
+
+def test_morning_stock_is_whole_steps_near_expected_demand(tiny_config: SyntheticConfig) -> None:
+    config, quantity = tiny_config.stock, tiny_config.quantity
+
+    stock = draw_morning_stock(np.full((200, 97), 50.0), config, quantity, np.random.default_rng(0))
+
+    assert (stock % quantity.units_per_step == 0).all()
+    assert np.median(stock[stock > 0]) / quantity.units_per_item == pytest.approx(
+        50 * config.cover_median, rel=0.05
+    )
+    assert (stock == 0).mean() == pytest.approx(config.empty_morning_share, abs=0.01)
