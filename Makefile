@@ -67,6 +67,14 @@ edge-test: $(NODE_DEPS) web-build
 edge-build: $(NODE_DEPS) web-build
 	npm run -w edge build
 
+# Secret scan of the whole history. A shallow clone would hide old commits, so refuse one.
+.PHONY: scan-secrets
+scan-secrets:
+	@test "$$(git rev-parse --is-shallow-repository)" = false || \
+		{ echo "Shallow clone: fetch the full history first." >&2; exit 1; }
+	scripts/install-gitleaks.sh
+	.cache/bin/gitleaks git --redact --verbose --no-banner
+
 # Repair what Ruff can repair safely.
 fix:
 	$(RUN) ruff check --fix
