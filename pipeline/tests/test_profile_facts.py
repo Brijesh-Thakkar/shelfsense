@@ -37,3 +37,10 @@ def test_wrong_daily_totals_ignore_float_rounding(day: DayMaker, table: TableMak
     rows = table(day(sales), day(sales, sale_amount=0.3), day(sales, sale_amount=0.4))
 
     assert facts.wrong_daily_totals(rows, TOLERANCE) == 1
+
+
+def test_hours_out_of_stock_ignore_the_night(day: DayMaker, table: TableMaker) -> None:
+    # 4 of the 32 hours from 6 to 21. Hours 5 and 22 are outside.
+    rows = table(day(out=[5, 6, 7, 20, 21, 22]), day())
+
+    assert facts.hours_out_of_stock(rows) == 4 / 32

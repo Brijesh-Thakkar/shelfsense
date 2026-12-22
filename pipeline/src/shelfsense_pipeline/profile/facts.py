@@ -7,6 +7,9 @@ import polars as pl
 from shelfsense_pipeline.dataset.rules import is_missing
 from shelfsense_pipeline.dataset.validate import count_days
 from shelfsense_pipeline.profile.hours import (
+    STOCK_HOURS,
+    count_hours,
+    is_out,
     measure,
 )
 from shelfsense_pipeline.schema import SALES_SCHEMA
@@ -31,3 +34,8 @@ def wrong_daily_totals(rows: pl.LazyFrame, tolerance: float) -> float:
     """Rows whose daily sales differ from the sum of the 24 hourly sales."""
     gap = pl.col("sale_amount") - pl.col("hours_sale").list.sum()
     return measure(rows, (gap.abs() > tolerance).sum())
+
+
+def hours_out_of_stock(rows: pl.LazyFrame) -> float:
+    """Share of all hours 6 to 21 that are flagged."""
+    return measure(rows, count_hours(is_out, STOCK_HOURS) / (pl.len() * len(STOCK_HOURS)))
