@@ -12,6 +12,7 @@ import numpy as np
 from shelfsense_pipeline.features.panel import Array
 from shelfsense_pipeline.features.settings import FeatureSettings
 from shelfsense_pipeline.features.view import View
+from shelfsense_pipeline.profile.hours import STOCK_HOURS
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,4 +81,16 @@ def trend(view: View, ask: Ask, settings: FeatureSettings) -> Features:
         ratio = np.full(len(usual), np.nan)
         np.divide(recent, usual, out=ratio, where=usual > 0)
         found[f"demand_trend_{short}d_{long}d"] = ratio[ask.series]
+    return found
+
+
+def stockouts(view: View, ask: Ask, settings: FeatureSettings) -> Features:
+    """`stock_hour6_22_cnt` counts the hours out of stock from 6 to 21."""
+    name = "stock_hour6_22_cnt"
+    found = {"stockout_hours_last_day": view.history(name)[ask.series, -1]}
+    for days in settings.stockout_windows:
+        hours = window(view, name, days)
+        all_day = np.where(np.isnan(hours), np.nan, hours == len(STOCK_HOURS))
+        found[f"stockout_hours_mean_{days}d"] = mean(hours)[ask.series]
+        found[f"full_day_stockouts_{days}d"] = all_day.sum(axis=1)[ask.series]
     return found

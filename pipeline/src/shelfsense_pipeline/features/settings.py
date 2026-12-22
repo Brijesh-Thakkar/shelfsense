@@ -19,6 +19,7 @@ class FeatureSettings:
     mean_windows: Sequence[int]
     spread_windows: Sequence[int]
     trend_windows: Sequence[Sequence[int]]
+    stockout_windows: Sequence[int]
     features: Mapping[str, Mapping[str, str]]
 
     @property

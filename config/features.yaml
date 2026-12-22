@@ -15,6 +15,9 @@ spread_windows: [7, 28]
 # Trend: the average over the first window divided by the average over the second.
 trend_windows: [[7, 14], [7, 28]]
 
+# Stockouts, in hours 6 to 21 only.
+stockout_windows: [7, 28]
+
 # Every feature by family, each with one line that says what it is. The builder fails when this list
 # and the features it made differ. Only features of the `plan` family may depend on the plan.
 features:
@@ -40,3 +43,9 @@ features:
   trend:
     demand_trend_7d_14d: Average demand over the last 7 days divided by that over the last 14.
     demand_trend_7d_28d: Average demand over the last 7 days divided by that over the last 28.
+  stockouts:
+    stockout_hours_last_day: Hours out of stock on as_of, out of hours 6 to 21.
+    stockout_hours_mean_7d: Average hours out of stock per day over the last 7 days.
+    full_day_stockouts_7d: Days out of stock for all 16 hours, in the last 7 days.
+    stockout_hours_mean_28d: Average hours out of stock per day over the last 28 days.
+    full_day_stockouts_28d: Days out of stock for all 16 hours, in the last 28 days.

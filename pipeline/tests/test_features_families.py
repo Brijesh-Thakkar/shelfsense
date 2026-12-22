@@ -104,3 +104,24 @@ def test_trend_is_missing_until_the_long_window_is_full() -> None:
     found = run(families.trend, make_view(demand=np.ones((1, 27))), [0], [1])
 
     assert missing(found) == {"demand_trend_7d_28d"}
+
+
+def test_stockouts() -> None:
+    hours = [[0] * 20 + [16] + [0, 0, 0, 0, 16, 15, 4], [0] * 28]
+
+    found = run(families.stockouts, make_view(stock_hour6_22_cnt=hours), [0, 1], [1, 7])
+
+    assert found == {
+        "stockout_hours_last_day": [4, 0],
+        "stockout_hours_mean_7d": [5, 0],
+        "full_day_stockouts_7d": [1, 0],
+        "stockout_hours_mean_28d": [51 / 28, 0],
+        "full_day_stockouts_28d": [2, 0],
+    }
+
+
+def test_stockouts_are_missing_until_the_window_is_full() -> None:
+    found = run(families.stockouts, make_view(stock_hour6_22_cnt=[[16] * 6]), [0], [1])
+
+    assert found["stockout_hours_last_day"] == [16]
+    assert len(missing(found)) == 4
