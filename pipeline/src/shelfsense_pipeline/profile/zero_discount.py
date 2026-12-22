@@ -7,6 +7,7 @@ from typing import Final
 import polars as pl
 
 from shelfsense_pipeline.dataset.validate import SERIES
+from shelfsense_pipeline.schema import COUNTED_HOURS
 
 SALES: Final[pl.Expr] = pl.col("sale_amount")
 IS_ZERO: Final[pl.Expr] = pl.col("discount").eq(0)
@@ -128,3 +129,18 @@ def summarise_spread(spread: pl.DataFrame, widespread: float) -> dict[str, float
         widespread=(share >= widespread).mean(),
         every_store=(share == 1).mean(),
     ).row(0, named=True)
+
+
+def zero_flags(rows: pl.LazyFrame) -> pl.DataFrame:
+    """Rows with discount 0 beside all other rows."""
+    hours = COUNTED_HOURS.stop - COUNTED_HOURS.start
+    return (
+        rows.group_by(zero=IS_ZERO)
+        .agg(
+            activity=(pl.col("activity_flag") == 1).mean(),
+            days_with_a_stockout=(FLAGGED_HOURS > 0).mean(),
+            hours_out=FLAGGED_HOURS.mean() / hours,
+        )
+        .sort("zero", descending=True)
+        .collect(engine="streaming")
+    )

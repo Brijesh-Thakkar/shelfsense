@@ -114,3 +114,14 @@ def test_the_spread_is_over_the_stores_that_sell_the_product(
         "widespread": 0.5,
         "every_store": 0.5,
     }
+
+
+def test_flags_are_shown_beside_all_other_rows(day: DayMaker, table: TableMaker) -> None:
+    rows = table(
+        day(discount=0, activity_flag=0, out=range(6, 14)),
+        day(discount=0, out=[23]),
+        day(activity_flag=0),
+        day(activity_flag=0, discount=1.2),
+    )
+
+    assert zero.zero_flags(rows).rows() == [(True, 0.5, 0.5, 0.25), (False, 0.0, 0.0, 0.0)]
