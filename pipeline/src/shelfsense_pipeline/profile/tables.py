@@ -174,3 +174,23 @@ def price_bands(rows: pl.LazyFrame, edges: Sequence[float]) -> pl.DataFrame:
         .with_columns(share=pl.col("rows") / pl.col("rows").sum())
         .drop("band")
     )
+
+
+def price_off_habits(rows: pl.LazyFrame) -> dict[str, float]:
+    """Price-off means a discount above 0 and below 1."""
+    cut = pl.col("cut")
+    days = rows.sort(*SERIES, "dt").select(
+        *SERIES, cut=(pl.col("discount") > 0) & (pl.col("discount") < 1)
+    )
+    series = days.group_by(SERIES).agg(
+        share=cut.mean(),
+        pairs=cut.slice(0, pl.len() - 1).sum(),
+        stays=(cut & cut.shift(-1)).sum(),
+    )
+    found = series.select(
+        days_with_a_price_cut=pl.col("share").mean(),
+        series_never_cut=(pl.col("share") == 0).mean(),
+        series_always_cut=(pl.col("share") == 1).mean(),
+        still_cut_the_next_day=pl.col("stays").sum() / pl.col("pairs").sum(),
+    )
+    return found.collect(engine="streaming").row(0, named=True)

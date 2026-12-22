@@ -120,3 +120,21 @@ def test_price_bands_separate_invalid_and_full_prices(day: DayMaker, table: Tabl
     assert found.row(1, named=True)["activity"] == pytest.approx(2 / 3)
     assert found.row(1, named=True)["hours_out"] == pytest.approx(1 / 3)
     assert found["share"].sum() == 1
+
+
+def test_price_off_habits(day: DayMaker, table: TableMaker) -> None:
+    # Product 1 is cut on days 1 and 2 of 3, product 2 always, and product 3 never. Product 2 comes
+    # in the wrong order on purpose. Of the 4 cut days with a next day, 3 are followed by another.
+    prices = {1: [0.8, 0.9, 1], 2: [0.5, 0.5, 0.5], 3: [1, 0, 1.2]}
+    made = [
+        day(product_id=product, dt=dt, discount=discount)
+        for product, discounts in prices.items()
+        for dt, discount in zip(DAYS, discounts, strict=True)
+    ]
+
+    assert tables.price_off_habits(table(*reversed(made))) == {
+        "days_with_a_price_cut": pytest.approx(5 / 9),
+        "series_never_cut": pytest.approx(1 / 3),
+        "series_always_cut": pytest.approx(1 / 3),
+        "still_cut_the_next_day": 3 / 4,
+    }
