@@ -143,3 +143,29 @@ def test_discount_zeros_are_missing_until_the_window_is_full() -> None:
     found = run(families.discount_zeros, make_view(discount_was_zero=[[True] * 7]), [0], [1])
 
     assert missing(found) == {"discount_zero_days_28d"}
+
+
+def test_plan_uses_the_target_day_and_the_recent_valid_discounts() -> None:
+    discount = [[0.1, 0.5, MISSING, 0.5, 1.0, 1.0, MISSING, 1.0], [MISSING] * 8]
+    view = make_view(
+        discount=discount,
+        plan={
+            "discount": [0.25, 1, 1, 1, 1, 1, 0.75],
+            "activity_flag": [1, 0, 0, 0, 0, 0, 0],
+            "non_working_day": [0, 0, 0, 0, 0, 0, 1],
+        },
+    )
+
+    found = run(families.plan, view, [0, 0, 1], [1, 7, 7])
+
+    assert found["plan_discount"] == [0.25, 0.75, 0.75]
+    assert found["plan_activity"] == [1, 0, 0]
+    assert found["plan_non_working_day"] == [0, 1, 1]
+    assert found["plan_discount_change"][:2] == pytest.approx([-0.55, -0.05])
+    assert np.isnan(found["plan_discount_change"][2]), "no valid day, so no recent level"
+
+
+def test_only_the_change_needs_a_full_window() -> None:
+    found = run(families.plan, make_view(demand=np.ones((1, 6))), [0], [1])
+
+    assert missing(found) == {"plan_discount_change"}

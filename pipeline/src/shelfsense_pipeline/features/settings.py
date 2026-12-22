@@ -21,6 +21,7 @@ class FeatureSettings:
     trend_windows: Sequence[Sequence[int]]
     stockout_windows: Sequence[int]
     zero_discount_windows: Sequence[int]
+    discount_level_window: int
     features: Mapping[str, Mapping[str, str]]
 
     @property

@@ -21,6 +21,9 @@ stockout_windows: [7, 28]
 # Days with a recorded discount of 0, in the history only.
 zero_discount_windows: [7, 28]
 
+# The planned discount is compared with the average valid discount over this many days.
+discount_level_window: 7
+
 # Every feature by family, each with one line that says what it is. The builder fails when this list
 # and the features it made differ. Only features of the `plan` family may depend on the plan.
 features:
@@ -56,3 +59,8 @@ features:
     discount_zero_last_day: 1 when the recorded discount on as_of is 0, else 0.
     discount_zero_days_7d: Days with a recorded discount of 0, in the last 7 days.
     discount_zero_days_28d: Days with a recorded discount of 0, in the last 28 days.
+  plan:
+    plan_discount: Planned discount on the target day, where 1 is the full price.
+    plan_discount_change: Planned discount minus the average valid discount of the last 7 days.
+    plan_activity: 1 when an activity is planned on the target day, else 0.
+    plan_non_working_day: 1 when the target day is a weekend or a public holiday, else 0.

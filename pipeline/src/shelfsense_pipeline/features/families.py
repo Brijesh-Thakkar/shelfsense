@@ -103,3 +103,20 @@ def discount_zeros(view: View, ask: Ask, settings: FeatureSettings) -> Features:
     for days in settings.zero_discount_windows:
         found[f"discount_zero_days_{days}d"] = window(view, name, days).sum(axis=1)[ask.series]
     return found
+
+
+def plan(view: View, ask: Ask, settings: FeatureSettings) -> Features:
+    """The only family that uses the plan, and only for the target day."""
+    target = (ask.series, ask.horizon - 1)
+    discount = view.plan("discount")[target]
+    recent = window(view, "discount", settings.discount_level_window)
+    valid = ~np.isnan(recent)
+    level = np.full(len(recent), np.nan)
+    total = np.where(valid, recent, 0).sum(axis=1, dtype=np.float64)
+    np.divide(total, valid.sum(axis=1), out=level, where=valid.any(axis=1))
+    return {
+        "plan_discount": discount,
+        "plan_discount_change": discount - level[ask.series],
+        "plan_activity": view.plan("activity_flag")[target],
+        "plan_non_working_day": view.plan("non_working_day")[target],
+    }
