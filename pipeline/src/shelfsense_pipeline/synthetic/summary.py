@@ -38,11 +38,13 @@ def summarise(sales: pl.DataFrame) -> dict[str, float]:
 
 
 def example_day(dataset: Dataset) -> pl.DataFrame:
-    """The 24 hours of the partly out-of-stock training day that lost the most demand."""
-    counted = COUNTED_HOURS.stop - COUNTED_HOURS.start
+    """The training day that lost the most demand, of those that open in stock and close without."""
+    status = pl.col("hours_stock_status").list
+    opens_in_stock = status.first() != OUT_OF_STOCK
+    closes_without = status.last() == OUT_OF_STOCK
     keys = ["store_id", "product_id", "dt"]
     return (
-        dataset.train.filter(pl.col("stock_hour6_22_cnt").is_between(1, counted - 1))
+        dataset.train.filter(opens_in_stock, closes_without)
         .join(dataset.true_demand, on=keys)
         .sort(pl.col("demand_amount") - pl.col("sale_amount"), descending=True)
         .head(1)

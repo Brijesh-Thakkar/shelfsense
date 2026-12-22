@@ -34,5 +34,5 @@ def test_the_example_day_shows_lost_demand(tiny: Dataset) -> None:
 
     assert day.select("store_id", "product_id", "dt").unique().height == 1
     assert day["hour"].to_list() == list(range(24))
-    assert 0 < day["out_of_stock"].sum() < 24
+    assert (day["out_of_stock"][0], day["out_of_stock"][23]) == (0, 1)
     assert day["true_demand"].sum() > day["sale"].sum()
