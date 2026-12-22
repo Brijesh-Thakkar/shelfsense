@@ -11,8 +11,8 @@ fitted, on the same in-stock days that teach `k`:
     variance of a day's sales around mu = scale × mu ^ power
 
 The days are put in 20 groups of equal size by `mu`. The two numbers are a straight line through the
-logarithms of the average `mu` and the average squared error of each group. `make recover-r2` shows
-real against modelled variance.
+logarithms of the average `mu` and the average squared error of each group. `docs/recovery-choices.md`
+shows real against modelled variance.
 
 This variance has two parts, in the terms of decision 0016. One is chance within the day, `φ × mu`.
 The other is days being different, `φ × mu / k`. So
