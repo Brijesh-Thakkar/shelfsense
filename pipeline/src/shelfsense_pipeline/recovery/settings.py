@@ -19,7 +19,7 @@ from shelfsense_pipeline.schema import HOURS_PER_DAY
 
 RECOVERY_SETTINGS: Final = Path("config/recovery.yaml")
 # The methods that weigh a day by the share of it that was seen.
-SCALING_METHODS: Final = ("r1",)
+SCALING_METHODS: Final = ("r1", "r2")
 # The model of expected demand must stay small.
 MOST_ROUNDS: Final = 200
 
@@ -84,9 +84,14 @@ class SpreadSettings:
 @dataclass(frozen=True, slots=True)
 class GammaPoissonSettings:
     trust_by_tier: bool
+    interval: float
     expected: ExpectedSettings
     trust: TrustSettings
     spread: SpreadSettings
+
+    def __post_init__(self) -> None:
+        if not 0 < self.interval < 1:
+            raise ValueError("the interval must hold a share of days between 0 and 1")
 
 
 @dataclass(frozen=True, slots=True)

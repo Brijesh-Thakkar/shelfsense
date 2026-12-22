@@ -41,7 +41,8 @@ def test_every_method_is_scored_on_the_same_hidden_tuning_days(results: Results)
     assert results.scored.keys() == PROTOCOLS.keys()
     for scored in results.scored.values():
         assert scored.keys() == METHODS.keys()
-        first, *others = [days.drop("recovered") for days in scored.values()]
+        answers = ("recovered", "lower", "upper")
+        first, *others = [days.drop(answers) for days in scored.values()]
         assert first.height > 0
         assert all(other.equals(first) for other in others)
         assert first["dt"].is_between(PLAN.date_of(43), PLAN.date_of(62)).all()

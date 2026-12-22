@@ -45,7 +45,7 @@ def test_the_judging_days_are_the_validation_folds() -> None:
 def test_the_three_exposures_of_rec_3_are_allowed() -> None:
     assert SETTINGS.allowed_last_hour_exposures == [0.5, 0.75, 1]
     for exposure in SETTINGS.allowed_last_hour_exposures:
-        changed = replace(SETTINGS, last_hour_exposure={"r1": exposure})
+        changed = replace(SETTINGS, last_hour_exposure={"r1": exposure, "r2": exposure})
         assert {changed.exposure_of(method) for method in SCALING_METHODS} == {exposure}
 
 
@@ -57,7 +57,7 @@ def test_a_method_that_does_not_weigh_days_counts_the_hour_in_full() -> None:
     ("change", "problem"),
     [
         ({"last_hour_exposure": dict.fromkeys(SCALING_METHODS, 0.6)}, "one of: 0.5, 0.75, 1"),
-        ({"last_hour_exposure": {"R1": 1}}, "needs a value for: r1"),
+        ({"last_hour_exposure": {"R1": 1}}, "needs a value for: r1, r2"),
         ({"always_observed_hours": [24]}, "from 0 to 23"),
         ({"night_report_hours": [-1]}, "from 0 to 23"),
         ({"store_clusters": 0}, "at least 1"),

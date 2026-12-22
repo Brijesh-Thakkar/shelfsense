@@ -7,6 +7,7 @@ from typing import Final
 import polars as pl
 
 from shelfsense_pipeline.recovery.exposure import measure_exposure
+from shelfsense_pipeline.recovery.gamma_poisson import shrink
 from shelfsense_pipeline.recovery.groups import make_groups
 from shelfsense_pipeline.recovery.history import History, read_history
 from shelfsense_pipeline.recovery.method import Evidence, Method, to_table
@@ -15,7 +16,7 @@ from shelfsense_pipeline.recovery.raw_sales import raw_sales
 from shelfsense_pipeline.recovery.scaling import scale_up
 from shelfsense_pipeline.recovery.settings import RecoverySettings
 
-METHODS: Final[Mapping[str, Method]] = {"r0": raw_sales, "r1": scale_up}
+METHODS: Final[Mapping[str, Method]] = {"r0": raw_sales, "r1": scale_up, "r2": shrink}
 
 
 def weigh(history: History, settings: RecoverySettings, last_hour_exposure: float) -> Evidence:
