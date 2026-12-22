@@ -95,3 +95,9 @@ stock:
   cover_spread: 0.4
   # Share of days on which no stock comes in the morning.
   empty_morning_share: 0.045
+  # Share of days with a second delivery, its possible hours (inclusive) and its size compared with
+  # expected daily demand.
+  restock_share: 0.15
+  restock_first_hour: 12
+  restock_last_hour: 19
+  restock_cover: 0.5

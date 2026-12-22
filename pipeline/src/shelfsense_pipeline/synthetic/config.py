@@ -88,6 +88,10 @@ class StockConfig:
     cover_median: float
     cover_spread: float
     empty_morning_share: float
+    restock_share: float
+    restock_first_hour: int
+    restock_last_hour: int
+    restock_cover: float
 
 
 @dataclass(frozen=True, slots=True)

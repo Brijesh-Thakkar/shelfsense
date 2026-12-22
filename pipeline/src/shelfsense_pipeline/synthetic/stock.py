@@ -2,6 +2,7 @@
 
 import numpy as np
 
+from shelfsense_pipeline.schema import HOURS_PER_DAY
 from shelfsense_pipeline.synthetic.config import QuantityConfig, StockConfig
 from shelfsense_pipeline.synthetic.types import Bools, Floats, Ints
 
@@ -37,3 +38,19 @@ def draw_morning_stock(
     steps = np.ceil(expected * cover * steps_per_item).astype(np.int64)
     arrives = rng.random(expected.shape) >= config.empty_morning_share
     return steps * arrives * quantity.units_per_step
+
+
+def draw_deliveries(
+    expected: Floats, config: StockConfig, quantity: QuantityConfig, rng: np.random.Generator
+) -> Ints:
+    """Units arriving by series, day and hour: morning stock, and sometimes a second delivery."""
+    deliveries = np.zeros((*expected.shape, HOURS_PER_DAY), dtype=np.int64)
+    deliveries[:, :, 0] = draw_morning_stock(expected, config, quantity, rng)
+    steps_per_item = quantity.units_per_item / quantity.units_per_step
+    steps = np.ceil(expected * config.restock_cover * steps_per_item).astype(np.int64)
+    hours = rng.integers(
+        config.restock_first_hour, config.restock_last_hour, expected.shape, endpoint=True
+    )
+    restocked = np.nonzero(rng.random(expected.shape) < config.restock_share)
+    deliveries[*restocked, hours[restocked]] += steps[restocked] * quantity.units_per_step
+    return deliveries

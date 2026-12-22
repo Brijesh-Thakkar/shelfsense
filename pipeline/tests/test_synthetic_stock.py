@@ -5,7 +5,11 @@ import pytest
 from hypothesis import example, given
 from hypothesis import strategies as st
 from shelfsense_pipeline.synthetic.config import SyntheticConfig
-from shelfsense_pipeline.synthetic.stock import draw_morning_stock, sell_until_empty
+from shelfsense_pipeline.synthetic.stock import (
+    draw_deliveries,
+    draw_morning_stock,
+    sell_until_empty,
+)
 from shelfsense_pipeline.synthetic.types import Ints
 
 # Small amounts, so that stock often meets demand exactly.
@@ -90,3 +94,17 @@ def test_morning_stock_is_whole_steps_near_expected_demand(tiny_config: Syntheti
         50 * config.cover_median, rel=0.05
     )
     assert (stock == 0).mean() == pytest.approx(config.empty_morning_share, abs=0.01)
+
+
+def test_some_days_get_one_later_delivery(tiny_config: SyntheticConfig) -> None:
+    config = tiny_config.stock
+
+    deliveries = draw_deliveries(
+        np.ones((200, 97)), config, tiny_config.quantity, np.random.default_rng(0)
+    )
+
+    later = deliveries[:, :, 1:] > 0
+    hours = np.flatnonzero(later.any(axis=(0, 1))) + 1
+    assert later.sum(axis=2).max() == 1
+    assert later.any(axis=2).mean() == pytest.approx(config.restock_share, abs=0.02)
+    assert (hours[0], hours[-1]) == (config.restock_first_hour, config.restock_last_hour)
