@@ -32,12 +32,15 @@ def run_validate(manifest: Manifest, folder: Path, settings: Settings) -> bool:
         entry, limits = manifest.files[split], settings.validation
         rows = open_split(split, manifest, folder)
         report = validate(rows, entry.rows, limits.periods[split].days(), limits)
-        valid = valid and not report.errors
-        print(f"{split}: {'BROKEN' if report.errors else 'valid'}, SHA-256 matches")
+        valid = valid and report.passed
+        status = "valid" if report.passed else "BROKEN" if report.errors else "INCOMPLETE"
+        print(f"{split}: {status}, SHA-256 matches, {len(report.skipped)} rules skipped")
         for finding in report.errors:
             print(describe("error", finding))
         for finding in report.oddities:
             print(describe("known oddity", finding))
+        for skipped in report.skipped:
+            print(f"  skipped: {skipped.rule}: {skipped.reason}")
     return valid
 
 

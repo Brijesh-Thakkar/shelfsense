@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 import yaml
 from shelfsense_pipeline.dataset.__main__ import main
+from shelfsense_pipeline.dataset.validate import Report, Skipped
 from shelfsense_pipeline.synthetic.generate import Dataset
 
 CONFIG = str(Path(__file__).parents[2] / "config" / "data.yaml")
@@ -55,7 +56,7 @@ def test_validation_passes_when_the_files_match_the_settings(
     zero_discounts = tiny.train.filter(discount=0).height
     assert zero_discounts > 0
     assert f"known oddity: discount equal to 0: {zero_discounts} (for example: store_id" in shown
-    assert "train: valid" in shown
+    assert "train: valid, SHA-256 matches, 0 rules skipped" in shown
     assert "eval: valid" in shown
 
 
@@ -70,3 +71,20 @@ def test_validation_fails_and_still_reports_every_file(
     assert "train: BROKEN" in shown
     assert "eval: BROKEN" in shown
     assert shown.count("error: number of stores is 4, expected 898: 894") == 2
+
+
+def test_a_run_with_only_skipped_rules_fails_and_names_them(
+    tiny_folder: Path,
+    tiny_manifest: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    report = Report(errors=[], oddities=[], skipped=[Skipped("some rule", "some reason")])
+    monkeypatch.setattr("shelfsense_pipeline.dataset.__main__.validate", lambda *_: report)
+    options = ["--manifest", str(tiny_manifest), "--raw", str(tiny_folder), "--config", CONFIG]
+
+    assert main(["validate", *options]) == 1
+
+    shown = capsys.readouterr().out
+    assert "train: INCOMPLETE, SHA-256 matches, 1 rules skipped" in shown
+    assert shown.count("skipped: some rule: some reason") == 2

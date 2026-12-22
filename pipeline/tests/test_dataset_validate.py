@@ -9,7 +9,7 @@ import polars as pl
 import pytest
 from shelfsense_pipeline.dataset.manifest import SPLITS, Split
 from shelfsense_pipeline.dataset.settings import Counts, load_settings
-from shelfsense_pipeline.dataset.validate import Finding, validate
+from shelfsense_pipeline.dataset.validate import Finding, Report, Skipped, validate
 from shelfsense_pipeline.schema import SALES_SCHEMA
 from shelfsense_pipeline.synthetic.generate import Dataset
 
@@ -205,12 +205,53 @@ def test_a_wrong_schema_is_caught_and_other_rules_still_run(clean: pl.DataFrame)
         extra=pl.lit(1), discount=pl.lit("1.0"), holiday_flag=pl.lit(2, pl.Int32)
     )
 
-    assert [finding.rule for finding in errors(broken)] == [
+    report = validate(broken.lazy(), ROWS, DAYS, SETTINGS)
+
+    assert not report.passed
+    assert [finding.rule for finding in report.errors] == [
         "schema: discount is String, expected Float64",
         "schema: precpt is missing",
         "schema: extra is not expected",
         "holiday_flag other than 0 or 1",
     ]
+    assert report.skipped == [
+        Skipped("missing value in discount", "missing or wrong type: discount"),
+        Skipped("missing value in precpt", "missing or wrong type: precpt"),
+        Skipped("discount outside 0 to inf", "missing or wrong type: discount"),
+        Skipped("precpt outside 0 to inf", "missing or wrong type: precpt"),
+        Skipped("discount equal to 0", "missing or wrong type: discount"),
+        Skipped("discount above 1", "missing or wrong type: discount"),
+    ]
+
+
+TOTALS = [f"number of {name}" for name in ("rows", "cities", "series", "stores", "products")]
+
+
+@pytest.mark.parametrize(
+    ("column", "rules"),
+    [
+        ("city_id", ["missing value in city_id", *TOTALS]),
+        ("store_id", ["missing value in store_id", "duplicate key", "missing day", *TOTALS]),
+    ],
+)
+def test_skipped_rules_about_many_rows_are_named(
+    clean: pl.DataFrame, column: str, rules: list[str]
+) -> None:
+    broken = clean.with_columns(pl.col(column).cast(pl.String))
+    report = validate(broken.lazy(), ROWS, DAYS, SETTINGS)
+
+    assert report.skipped == [Skipped(rule, f"missing or wrong type: {column}") for rule in rules]
+
+
+def test_a_full_run_skips_nothing_and_passes(clean: pl.DataFrame) -> None:
+    report = validate(clean.lazy(), ROWS, DAYS, SETTINGS)
+
+    assert report == Report(errors=[], oddities=[], skipped=[])
+    assert report.passed
+
+
+def test_a_skipped_rule_alone_is_not_a_pass() -> None:
+    assert not Report(errors=[], oddities=[], skipped=[Skipped("rule", "reason")]).passed
 
 
 def test_another_column_order_is_caught(clean: pl.DataFrame) -> None:

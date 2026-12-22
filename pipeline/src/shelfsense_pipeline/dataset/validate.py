@@ -13,6 +13,13 @@ from shelfsense_pipeline.schema import SALES_SCHEMA
 SERIES: Final = ("store_id", "product_id")
 KEY: Final = (*SERIES, "dt")
 
+# The columns needed by the rules that look at many rows together.
+SERIES_RULES: Final = {"duplicate key": {*KEY}, "missing day": {*KEY}}
+TOTAL_RULES: Final = {
+    f"number of {name}": {*KEY, "city_id"}
+    for name in ("rows", "cities", "series", "stores", "products")
+}
+
 
 @dataclass(frozen=True, slots=True)
 class Finding:
@@ -24,9 +31,23 @@ class Finding:
 
 
 @dataclass(frozen=True, slots=True)
+class Skipped:
+    """A rule that could not run, so nothing is known about it."""
+
+    rule: str
+    reason: str
+
+
+@dataclass(frozen=True, slots=True)
 class Report:
     errors: Sequence[Finding]
     oddities: Sequence[Finding]
+    skipped: Sequence[Skipped]
+
+    @property
+    def passed(self) -> bool:
+        """Every rule ran and none was broken. Oddities are allowed."""
+        return not self.errors and not self.skipped
 
 
 def describe_keys(keys: pl.DataFrame) -> list[str]:
@@ -45,11 +66,18 @@ def check_schema(found: pl.Schema) -> Iterator[Finding]:
         yield Finding("schema: the columns are in another order", 1)
 
 
+def find_skipped(needs: Mapping[str, set[str]], usable: set[str]) -> Iterator[Skipped]:
+    """A rule cannot run when a column it needs is missing or has the wrong type."""
+    for rule, columns in needs.items():
+        if unusable := sorted(columns - usable):
+            yield Skipped(rule, f"missing or wrong type: {', '.join(unusable)}")
+
+
 def check_rows(
     rows: pl.LazyFrame, rules: Mapping[str, pl.Expr], usable: set[str], max_examples: int
 ) -> Iterator[Finding]:
     """Count every rule in one pass, then look up examples only for the broken ones."""
-    # A rule cannot run on a missing or mistyped column. The schema check already reports those.
+    # `find_skipped` reports the rules left out here.
     possible = {
         name: rule for name, rule in rules.items() if usable.issuperset(rule.meta.root_names())
     }
@@ -119,15 +147,16 @@ def validate(
     schema = rows.collect_schema()
     usable = {name for name, dtype in SALES_SCHEMA.items() if schema.get(name) == dtype}
     limit = settings.max_examples
-    errors = [
-        *check_schema(schema),
-        *check_rows(rows, error_rules(settings, days), usable, limit),
-    ]
-    if usable.issuperset({*KEY, "city_id"}):
+    rules = error_rules(settings, days)
+    errors = [*check_schema(schema), *check_rows(rows, rules, usable, limit)]
+    if usable.issuperset(KEY):
         series = count_days(rows, days)
         errors += check_series(rows, series, days, limit)
-        errors += check_totals(rows, series, expected_rows, settings.counts)
+        if "city_id" in usable:
+            errors += check_totals(rows, series, expected_rows, settings.counts)
+    needs = {name: set(rule.meta.root_names()) for name, rule in {**rules, **ODDITY_RULES}.items()}
     return Report(
         errors=errors,
         oddities=list(check_rows(rows, ODDITY_RULES, usable, limit)),
+        skipped=list(find_skipped({**needs, **SERIES_RULES, **TOTAL_RULES}, usable)),
     )
