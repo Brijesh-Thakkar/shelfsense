@@ -19,7 +19,7 @@ dev = [
 [tool.pytest]
 minversion = "9.0"
 addopts = ["-ra", "--import-mode=importlib", "--cov"]
-testpaths = ["pipeline/tests", "api/tests"]
+testpaths = ["pipeline/tests", "api/tests", "tests"]
 strict = true
 
 [tool.uv.workspace]
@@ -43,13 +43,14 @@ select = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"**/tests/**" = ["S101"]  # pytest tests are written with assert
+# pytest tests are written with assert, and the repo's own scripts are run from tests.
+"**/tests/**" = ["S101", "S603", "S607"]
 
 [tool.mypy]
 strict = true
 warn_unreachable = true
 enable_error_code = ["ignore-without-code", "possibly-undefined", "redundant-expr", "truthy-bool"]
-files = ["pipeline", "api"]
+files = ["pipeline", "api", "tests"]
 
 [tool.coverage.run]
 branch = true
