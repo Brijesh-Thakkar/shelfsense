@@ -72,6 +72,7 @@ docs/      PRD, data profile, model card, threat model, runbooks, decisions
 - `make security`: every security scanner that can run locally. It says which ones it skipped.
 - `scripts/install-gitleaks.sh`: run once per clone. The pre-commit hook needs it.
 - `make test`: all tests, with branch coverage for Python.
+- `make synthetic`: build the fake dataset in `.cache/synthetic`. Never report its numbers.
 
 ## Sandbox notes
 
