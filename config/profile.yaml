@@ -46,3 +46,11 @@ flag_check_min_rows: 1000
 # Demand tiers use these days only. They end before the first validation fold, so they cannot leak.
 tier_days: { first: 1, last: 62 }
 tier_level_decimals: 6
+
+# Table settings. A discount band goes from above one edge up to and including the next.
+sales_steps: [1, 0.1, 0.01, 0.001]
+discount_bands: [0.5, 0.7, 0.9]
+
+# The synthetic data to compare with, a size in config/synthetic.yaml, and how many lines to show.
+synthetic_size: small
+largest_differences: 8

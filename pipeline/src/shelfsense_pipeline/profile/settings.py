@@ -71,6 +71,10 @@ class ProfileSettings:
     flag_check_min_rows: int
     tier_days: DaySpan
     tier_level_decimals: int
+    sales_steps: Sequence[float]
+    discount_bands: Sequence[float]
+    synthetic_size: str
+    largest_differences: int
 
 
 def read_published(raw: dict[str, Any]) -> Published:
