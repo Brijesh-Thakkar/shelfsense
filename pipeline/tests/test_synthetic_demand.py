@@ -8,6 +8,7 @@ import polars as pl
 import pytest
 from shelfsense_pipeline.synthetic.config import SyntheticConfig
 from shelfsense_pipeline.synthetic.demand import (
+    add_uneven_amounts,
     day_factors,
     draw_demand,
     draw_levels,
@@ -79,3 +80,14 @@ def test_drawn_demand_averages_to_what_was_expected(tiny_config: SyntheticConfig
     assert (demand % quantity.units_per_step == 0).all()
     assert items.sum(axis=2).mean() == pytest.approx(1.5, rel=0.02)
     assert items.mean(axis=(0, 1)) == pytest.approx(1.5 * shares, abs=0.01)
+
+
+def test_few_amounts_are_not_whole_steps(tiny_config: SyntheticConfig) -> None:
+    quantity = tiny_config.quantity
+    demand = np.tile([0, quantity.units_per_step], (200, 97, 12))
+
+    uneven = add_uneven_amounts(demand, tiny_config.demand, quantity, np.random.default_rng(0))
+
+    assert (uneven[demand == 0] == 0).all()
+    assert (uneven >= demand).all()
+    assert 0.01 < (uneven[demand > 0] % quantity.units_per_step > 0).mean() < 0.03

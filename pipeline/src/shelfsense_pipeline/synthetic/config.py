@@ -74,6 +74,7 @@ class DemandConfig:
     hour_weights: Sequence[float]
     day_shape: float
     hour_shape: float
+    uneven_day_share: float
 
 
 @dataclass(frozen=True, slots=True)

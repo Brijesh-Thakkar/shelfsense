@@ -63,3 +63,12 @@ def draw_demand(
     busy_hour = rng.gamma(config.hour_shape, 1 / config.hour_shape, hourly.shape)
     steps_per_item = quantity.units_per_item / quantity.units_per_step
     return rng.poisson(hourly * busy_hour * steps_per_item) * quantity.units_per_step
+
+
+def add_uneven_amounts(
+    demand: Ints, config: DemandConfig, quantity: QuantityConfig, rng: np.random.Generator
+) -> Ints:
+    """On a few days, move every amount off the usual step."""
+    uneven_day = rng.random(demand.shape[:2]) < config.uneven_day_share
+    extra = rng.integers(1, quantity.units_per_step, demand.shape)
+    return demand + extra * (uneven_day[:, :, None] & (demand > 0))

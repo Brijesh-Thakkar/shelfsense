@@ -86,3 +86,5 @@ demand:
   # Gamma shapes of the random busy days and busy hours. Lower is more erratic.
   day_shape: 6.0
   hour_shape: 1.5
+  # Share of days on which amounts are not whole steps, like goods sold by weight.
+  uneven_day_share: 0.02
