@@ -71,3 +71,10 @@ def test_flagged_hours_with_a_sale(day: DayMaker, table: TableMaker) -> None:
     rows = table(day({9: 1, 10: 0.1}, out=[10, 11, 12]), day({22: 1}, out=[21, 22]))
 
     assert facts.flagged_hours_with_a_sale(rows) == 1 / 4
+
+
+def test_unflagged_hours_with_a_sale(day: DayMaker, table: TableMaker) -> None:
+    # Eight hours are not flagged, and two of them have a sale. Hour 5 is outside.
+    rows = table(day({5: 1, 6: 1, 7: 0.1, 20: 1}, out=range(14, 22)))
+
+    assert facts.unflagged_hours_with_a_sale(rows) == 2 / 8

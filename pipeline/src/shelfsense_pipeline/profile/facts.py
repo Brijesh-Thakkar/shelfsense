@@ -63,3 +63,9 @@ def flagged_hours_with_a_sale(rows: pl.LazyFrame) -> float:
     """Of the flagged hours from 6 to 21, the share with sales above 0."""
     sold = count_hours(lambda hour: is_out(hour) & (sale(hour) > 0), STOCK_HOURS)
     return measure(rows, sold / count_hours(is_out, STOCK_HOURS))
+
+
+def unflagged_hours_with_a_sale(rows: pl.LazyFrame) -> float:
+    """Of the hours from 6 to 21 without a flag, the share with sales above 0."""
+    sold = count_hours(lambda hour: ~is_out(hour) & (sale(hour) > 0), STOCK_HOURS)
+    return measure(rows, sold / count_hours(lambda hour: ~is_out(hour), STOCK_HOURS))
