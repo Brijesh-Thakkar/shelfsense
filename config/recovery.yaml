@@ -10,6 +10,9 @@ judging_days: { first: 63, last: 90 }
 # it. Not chosen yet: the tuning days will decide. Until then these are only starting values.
 last_hour_exposure: { r1: 0.75, r2: 0.75 }
 allowed_last_hour_exposures: [0.5, 0.75, 1]
+# A choice goes to the lowest WAPE. Of all within this distance of it (0.1 percentage points), the
+# one with the WPE closest to 0 wins.
+choice_tolerance: 0.001
 
 # Hours treated as in stock whatever their flag says. Empty: every flag is trusted.
 always_observed_hours: []

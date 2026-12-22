@@ -100,6 +100,7 @@ class RecoverySettings:
     judging_days: DaySpan
     last_hour_exposure: Mapping[str, float]
     allowed_last_hour_exposures: Sequence[float]
+    choice_tolerance: float
     always_observed_hours: Sequence[int]
     night_report_hours: Sequence[int]
     night_report_difference: float
