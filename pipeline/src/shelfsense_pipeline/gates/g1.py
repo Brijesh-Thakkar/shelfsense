@@ -168,5 +168,7 @@ Result: **{verdict(passed(checks))}**
 
 ## Published facts, measured again
 
+The definitions, such as run-out days, are in `docs/data-profile.md`.
+
 {shown}
 """
