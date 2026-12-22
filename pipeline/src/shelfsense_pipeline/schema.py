@@ -27,7 +27,8 @@ SALES_SCHEMA: Final = pl.Schema(
         "sale_amount": pl.Float64(),
         "hours_sale": pl.List(pl.Float64()),
         "stock_hour6_22_cnt": pl.Int32(),
-        "hours_stock_status": pl.List(pl.Int32()),
+        # The dataset page says int32, but the files at the pinned revision hold int64.
+        "hours_stock_status": pl.List(pl.Int64()),
         "discount": pl.Float64(),
         "holiday_flag": pl.Int32(),
         "activity_flag": pl.Int32(),

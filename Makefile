@@ -135,6 +135,15 @@ fix:
 	$(RUN) ruff check --fix
 	$(RUN) ruff format
 
+# The real data, about 115 MB, checked against data/manifest.json. CI never runs these.
+.PHONY: data
+data:
+	$(RUN) python -m shelfsense_pipeline.dataset download
+
+.PHONY: validate-data
+validate-data:
+	$(RUN) python -m shelfsense_pipeline.dataset validate
+
 # Fake data with known true demand, for tests and the local demo. Never a source of results.
 .PHONY: synthetic
 synthetic:

@@ -1,0 +1,29 @@
+# Settings for downloading and validating the real dataset. File sizes, hashes and row counts are in
+# data/manifest.json.
+
+download:
+  # Give up when the server sends nothing for this long.
+  timeout_seconds: 60
+  chunk_bytes: 1048576
+
+validation:
+  # Example keys shown for each problem.
+  max_examples: 3
+  # Largest allowed gap between sale_amount and the sum of hours_sale. It only covers float rounding:
+  # the smallest sales are far larger.
+  sum_tolerance: 1.0e-6
+  # Outside these values the data is wrong. Weather limits are physical, not typical.
+  # A discount above 1 is a known oddity, so it is counted instead (PRD section 3, trap 9).
+  ranges:
+    sale_amount: { min: 0 }
+    hours_sale: { min: 0 }
+    discount: { min: 0 }
+    precpt: { min: 0 }
+    avg_temperature: { min: -60, max: 60 }
+    avg_humidity: { min: 0, max: 100 }
+    avg_wind_level: { min: 0 }
+  # What each file must contain, from PRD section 3.
+  counts: { series: 50000, cities: 18, stores: 898, products: 865 }
+  periods:
+    train: { first_day: 2024-03-28, last_day: 2024-06-25 }
+    eval: { first_day: 2024-06-26, last_day: 2024-07-02 }

@@ -38,5 +38,5 @@ def test_columns_have_the_types_of_the_real_files() -> None:
         ],
         pl.List(pl.Float64()): ["hours_sale"],
         pl.Int32(): ["stock_hour6_22_cnt", "holiday_flag", "activity_flag"],
-        pl.List(pl.Int32()): ["hours_stock_status"],
+        pl.List(pl.Int64()): ["hours_stock_status"],
     }
