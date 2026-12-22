@@ -87,3 +87,15 @@ def products_per_store_min(rows: pl.LazyFrame) -> float:
 
 def products_per_store_max(rows: pl.LazyFrame) -> float:
     return measure(products_per_store(rows).lazy(), pl.col("products").max())
+
+
+def is_multiple(amount: pl.Expr, step: float, tolerance: float) -> pl.Expr:
+    """A whole number of steps, allowing only for float rounding."""
+    steps = amount / step
+    return (steps - steps.round()).abs() <= tolerance / step
+
+
+def daily_sales_in_steps(rows: pl.LazyFrame, step: float, tolerance: float) -> float:
+    """Of the daily sales above 0, the share that is a multiple of the step."""
+    amount = pl.col("sale_amount")
+    return measure(rows, is_multiple(amount, step, tolerance).filter(amount > 0).mean())

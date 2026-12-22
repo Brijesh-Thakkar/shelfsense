@@ -3,6 +3,7 @@
 from collections.abc import Callable
 
 import polars as pl
+import pytest
 from shelfsense_pipeline.profile import facts
 
 type DayMaker = Callable[..., dict[str, object]]
@@ -93,3 +94,10 @@ def test_products_per_store_count_each_product_once(day: DayMaker, table: TableM
     assert facts.products_per_store_mean(rows) == 2
     assert facts.products_per_store_min(rows) == 1
     assert facts.products_per_store_max(rows) == 3
+
+
+def test_daily_sales_in_steps_leave_out_zero_days(day: DayMaker, table: TableMaker) -> None:
+    # 0.7 and 1.2 are multiples of 0.1, although floats cannot hold them exactly. 0.25 is not.
+    rows = table(day(), day({8: 0.7}), day({8: 0.4, 9: 0.8}), day({8: 0.25}))
+
+    assert facts.daily_sales_in_steps(rows, 0.1, TOLERANCE) == pytest.approx(2 / 3)
