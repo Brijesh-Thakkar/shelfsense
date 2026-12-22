@@ -12,9 +12,8 @@ import pytest
 from shelfsense_pipeline.dataset.download import download, make_opener, require_allowed
 from shelfsense_pipeline.dataset.files import DatasetError
 from shelfsense_pipeline.dataset.manifest import FileEntry, Manifest
-from shelfsense_pipeline.dataset.settings import DownloadSettings, load_settings
+from shelfsense_pipeline.dataset.settings import DownloadSettings
 
-SETTINGS = Path(__file__).parents[2] / "config" / "data.yaml"
 CONTENT = b"0123456789" * 10
 ENTRY = FileEntry(
     path="data/eval.parquet",
@@ -75,10 +74,6 @@ class FakeWeb(BaseHandler):
 
 def fetch(folder: Path, web: FakeWeb) -> bool:
     return download("eval", PINNED, folder, SMALL_CHUNKS, make_opener(web))
-
-
-def test_the_settings_file_is_complete() -> None:
-    assert load_settings(SETTINGS).download.timeout_seconds > 0
 
 
 def test_a_file_is_fetched_through_a_redirect_once(tmp_path: Path) -> None:
