@@ -1,6 +1,6 @@
 """Typed settings, read from `config/features.yaml`."""
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
@@ -14,6 +14,10 @@ FEATURE_SETTINGS: Final = Path("config/features.yaml")
 class FeatureSettings:
     max_features: int
     max_horizon: int
+    lag_days: Sequence[int]
+    same_weekday_weeks: Sequence[int]
+    mean_windows: Sequence[int]
+    spread_windows: Sequence[int]
     features: Mapping[str, Mapping[str, str]]
 
     @property
@@ -25,7 +29,7 @@ class FeatureSettings:
 def load_feature_settings(path: Path) -> FeatureSettings:
     """Read the settings. A bad list, or a missing or misspelt setting, is an error."""
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-    settings = FeatureSettings(**raw | {"features": raw["features"] or {}})
+    settings = FeatureSettings(**raw)
     listed = sum(len(family) for family in settings.features.values())
     if listed != len(settings.descriptions):
         raise ValueError("a feature is listed in two families")

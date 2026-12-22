@@ -5,6 +5,32 @@ max_features: 60
 # Forecasts are made for 1 to this many days after as_of.
 max_horizon: 7
 
+# Recent levels. Lag days count back from as_of, so 0 is as_of itself. Windows end on as_of.
+lag_days: [0, 1, 2, 3, 4, 5, 6]
+# Weeks before the target day.
+same_weekday_weeks: [1, 2, 3, 4]
+mean_windows: [3, 7, 14, 28]
+spread_windows: [7, 28]
+
 # Every feature by family, each with one line that says what it is. The builder fails when this list
 # and the features it made differ. Only features of the `plan` family may depend on the plan.
 features:
+  recent_levels:
+    demand_lag_0d: Demand on as_of.
+    demand_lag_1d: Demand 1 day before as_of.
+    demand_lag_2d: Demand 2 days before as_of.
+    demand_lag_3d: Demand 3 days before as_of.
+    demand_lag_4d: Demand 4 days before as_of.
+    demand_lag_5d: Demand 5 days before as_of.
+    demand_lag_6d: Demand 6 days before as_of.
+    demand_same_weekday_1w: Demand 1 week before the target day.
+    demand_same_weekday_2w: Demand 2 weeks before the target day.
+    demand_same_weekday_3w: Demand 3 weeks before the target day.
+    demand_same_weekday_4w: Demand 4 weeks before the target day.
+    demand_same_weekday_mean: Average of the same weekday in the 4 weeks before the target day.
+    demand_mean_3d: Average demand over the last 3 days.
+    demand_mean_7d: Average demand over the last 7 days.
+    demand_mean_14d: Average demand over the last 14 days.
+    demand_mean_28d: Average demand over the last 28 days.
+    demand_std_7d: Standard deviation of demand over the last 7 days.
+    demand_std_28d: Standard deviation of demand over the last 28 days.

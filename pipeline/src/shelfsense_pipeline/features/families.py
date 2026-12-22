@@ -1,0 +1,72 @@
+"""The features: one small function per family, all described in `config/features.yaml`.
+
+Each function receives a `View`, so it cannot see past `as_of`. When history is too short a feature
+is missing (NaN), see docs/decisions/0009.
+"""
+
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+
+import numpy as np
+
+from shelfsense_pipeline.features.panel import Array
+from shelfsense_pipeline.features.settings import FeatureSettings
+from shelfsense_pipeline.features.view import View
+
+
+@dataclass(frozen=True, slots=True)
+class Ask:
+    """The forecasts wanted on one `as_of` date.
+
+    `series` holds line numbers in the view and `horizon` the days ahead, one of each per forecast.
+    `demand` names the column with demand: raw sales, or recovered demand from M2 on.
+    """
+
+    series: Array
+    horizon: Array
+    demand: str
+
+
+type Features = Mapping[str, Array]
+type Family = Callable[[View, Ask, FeatureSettings], Features]
+
+
+def day_back(values: Array, series: Array, back: int | Array) -> Array:
+    """The value `back` days before `as_of`, where 0 is `as_of` itself."""
+    days = values.shape[1]
+    found = values[series, days - 1 - np.minimum(back, days - 1)]
+    return np.where(np.less(back, days), found, np.nan)
+
+
+def window(view: View, name: str, days: int) -> Array:
+    """The last `days` days, or all missing when the history is shorter."""
+    values = view.history(name)
+    if view.days_known < days:
+        return np.full((len(values), days), np.nan, dtype=np.float32)
+    return values[:, -days:].astype(np.float32)
+
+
+def mean(values: Array) -> Array:
+    return np.asarray(values.mean(axis=1, dtype=np.float64))
+
+
+def recent_levels(view: View, ask: Ask, settings: FeatureSettings) -> Features:
+    demand = view.history(ask.demand)
+    lags = {f"demand_lag_{back}d": day_back(demand, ask.series, back) for back in settings.lag_days}
+    # A horizon is at most 7, so the same weekday one week earlier is never after `as_of`.
+    weekdays = {
+        f"demand_same_weekday_{weeks}w": day_back(demand, ask.series, 7 * weeks - ask.horizon)
+        for weeks in settings.same_weekday_weeks
+    }
+    means = {
+        f"demand_mean_{days}d": mean(window(view, ask.demand, days))[ask.series]
+        for days in settings.mean_windows
+    }
+    spreads = {
+        f"demand_std_{days}d": window(view, ask.demand, days).std(axis=1, dtype=np.float64)[
+            ask.series
+        ]
+        for days in settings.spread_windows
+    }
+    weekday_mean = mean(np.stack(list(weekdays.values()), axis=1))
+    return {**lags, **weekdays, "demand_same_weekday_mean": weekday_mean, **means, **spreads}
