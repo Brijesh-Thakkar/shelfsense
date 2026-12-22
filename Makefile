@@ -164,6 +164,11 @@ list-features:
 measure-features:
 	$(RUN) python -m shelfsense_pipeline.features measure
 
+# Gate G1, on the real data. It writes docs/gates/G1.md and fails if any check fails. Commit first.
+.PHONY: gate-g1
+gate-g1:
+	$(RUN) python -m shelfsense_pipeline.gates g1
+
 # Fake data with known true demand, for tests and the local demo. Never a source of results.
 .PHONY: synthetic
 synthetic:

@@ -6,8 +6,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).parents[1]
 DATA_COMMAND = re.compile(
-    r"make\b.*\b(data|validate-data|tiers|profile|measure-features)\b"
-    r"|shelfsense_pipeline\.(dataset|profile|features)"
+    r"make\b.*\b(data|validate-data|tiers|profile|measure-features|gate-g1)\b"
+    r"|shelfsense_pipeline\.(dataset|profile|features|gates)"
 )
 
 
