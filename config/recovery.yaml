@@ -1,0 +1,40 @@
+# Settings for demand recovery. See docs/decisions/0010 and 0011.
+
+# Days are counted from 1, the first training day. Both ends are included.
+# Choices are made on the tuning days. Methods are judged on the judging days, which are the four
+# validation folds. The test week, days 91 to 97, is in config/data.yaml.
+tuning_days: { first: 43, last: 62 }
+judging_days: { first: 63, last: 90 }
+
+# How much of the last hour before a stockout counts as observed (REC-3). Not chosen yet: the tuning
+# days will decide. Until then this is only a starting value.
+last_hour_exposure: 0.75
+allowed_last_hour_exposures: [0.5, 0.75, 1]
+
+# Hours treated as in stock whatever their flag says. Empty: every flag is trusted.
+always_observed_hours: []
+# The night-hours report compares the setting above with these hours. It is never used to choose.
+night_report_hours: [0, 1, 2, 3, 4, 5]
+
+# Stores are split into this many groups of about the same size, by sales volume.
+store_clusters: 3
+
+# The hourly pattern of a group leans on its parent group. With this many days, a group counts as
+# much as its parent.
+pattern_lean_days: 100
+
+# R1 divides by the observed share of the day. Below this share there is nothing to scale, because
+# one sale would count for more than ten.
+smallest_share_to_scale: 0.1
+
+# With fewer rows than this, a number is not used.
+minimum_rows:
+  # Fully in-stock days with sales, in the whole history, to learn any hourly pattern.
+  pattern: 30
+  # Earlier days of the same series, for its average.
+  series_average: 1
+  # Earlier days of all series in the category, for its median.
+  category_median: 30
+
+# For methods with random draws (REC-4): one draw per seed.
+seeds: [20240328, 20240329, 20240330]
