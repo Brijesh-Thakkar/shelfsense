@@ -40,3 +40,22 @@ def test_stockout_rates_are_split_by_city(day: DayMaker, table: TableMaker) -> N
         (1, 3, pytest.approx(17 / 48), pytest.approx(2 / 3), pytest.approx(1 / 3)),
         (2, 1, 0.0, 0.0, 0.0),
     ]
+
+
+def test_stock_states_show_zero_sales_and_the_mean(day: DayMaker, table: TableMaker) -> None:
+    rows = table(day({8: 3}), day(), day({8: 1}, out=[10]), day(out=ALL_DAY))
+
+    assert tables.stock_states(rows).rows() == [
+        ("in stock all day", 0.5, 0.5, 1.5),
+        ("out part of the day", 0.25, 0.0, 1.0),
+        ("out all day", 0.25, 1.0, 0.0),
+        ("all days", 1.0, 0.5, 1.0),
+    ]
+
+
+def test_series_ever_out_all_day(day: DayMaker, table: TableMaker) -> None:
+    rows = table(
+        day(), day(out=ALL_DAY, dt=DAYS[1]), day(product_id=2, out=[10]), day(product_id=3)
+    )
+
+    assert tables.series_ever_out_all_day(rows) == pytest.approx(1 / 3)

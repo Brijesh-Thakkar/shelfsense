@@ -5,6 +5,7 @@ from typing import Final
 
 import polars as pl
 
+from shelfsense_pipeline.dataset.validate import SERIES
 from shelfsense_pipeline.profile.hours import STOCK_HOURS, count_hours, is_out, sale
 from shelfsense_pipeline.schema import HOURS_PER_DAY
 
@@ -48,3 +49,33 @@ def stockouts_by(rows: pl.LazyFrame, column: str) -> pl.DataFrame:
         .sort(column)
         .collect(engine="streaming")
     )
+
+
+def stock_states(rows: pl.LazyFrame) -> pl.DataFrame:
+    """Days in stock from 6 to 21, partly out, out all day, and all of them together."""
+    states = {
+        "in stock all day": FLAGGED_HOURS.eq(0),
+        "out part of the day": FLAGGED_HOURS.is_between(1, len(STOCK_HOURS) - 1),
+        "out all day": FLAGGED_HOURS.eq(len(STOCK_HOURS)),
+        "all days": pl.lit(True),
+    }
+    return pl.concat(
+        [
+            rows.select(total=pl.len(), state=pl.lit(name), member=member, sales=SALES)
+            .filter("member")
+            .select(
+                state=pl.col("state").first(),
+                share=pl.len() / pl.col("total").first(),
+                zero_sales=(pl.col("sales") == 0).mean(),
+                mean_sales=pl.col("sales").mean(),
+            )
+            for name, member in states.items()
+        ]
+    ).collect(engine="streaming")
+
+
+def series_ever_out_all_day(rows: pl.LazyFrame) -> float:
+    """Share of series with at least one full-day stockout."""
+    ever = (FLAGGED_HOURS.eq(len(STOCK_HOURS))).any().alias("ever")
+    series = rows.group_by(SERIES).agg(ever).select(pl.col("ever").mean())
+    return float(series.collect(engine="streaming").item())
