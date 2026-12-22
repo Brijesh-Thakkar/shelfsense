@@ -75,6 +75,22 @@ scan-secrets:
 	scripts/install-gitleaks.sh
 	.cache/bin/gitleaks git --redact --verbose --no-banner
 
+# Scanners. CI runs these same targets. Each keeps its files in .cache, never in the home folder.
+SCAN := uv run --locked --project scripts/scanners
+export SEMGREP_SEND_METRICS := off
+export SEMGREP_ENABLE_VERSION_CHECK := 0
+export SEMGREP_SETTINGS_FILE := $(CURDIR)/.cache/semgrep/settings.yml
+export SEMGREP_LOG_FILE := $(CURDIR)/.cache/semgrep/semgrep.log
+
+# Prints every finding, then fails on high ones.
+.PHONY: scan-code
+scan-code:
+	@mkdir -p .cache/semgrep
+	$(SCAN) semgrep scan --quiet --sarif-output=.cache/semgrep/report.sarif \
+		--config p/default --config p/python --config p/typescript --config p/react \
+		--config p/github-actions .
+	python3 scripts/sarif_gate.py .cache/semgrep/report.sarif
+
 # Repair what Ruff can repair safely.
 fix:
 	$(RUN) ruff check --fix
