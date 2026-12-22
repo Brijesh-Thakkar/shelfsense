@@ -17,3 +17,9 @@ def test_missing_values_count_nulls_and_nan(day: DayMaker, table: TableMaker) ->
     rows = table(day(), day(discount=None), day(precpt=float("nan"), city_id=None))
 
     assert facts.missing_values(rows) == 3
+
+
+def test_duplicate_rows_count_only_the_repeats(day: DayMaker, table: TableMaker) -> None:
+    rows = table(day(), day(), day(), day(dt=DAYS[1]), day(product_id=2))
+
+    assert facts.duplicate_rows(rows, DAYS) == 2
