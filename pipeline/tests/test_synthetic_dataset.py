@@ -65,3 +65,11 @@ def test_daily_columns_agree_with_the_hourly_ones(tiny: Dataset) -> None:
     assert set(np.unique(status)) == {0, 1}
     counted = (status[:, 6:22] == OUT_OF_STOCK).sum(axis=1)
     assert (sales["stock_hour6_22_cnt"].to_numpy() == counted).all()
+
+
+def test_sales_are_almost_always_multiples_of_a_tenth(tiny: Dataset) -> None:
+    amounts = hourly(tiny.train, "hours_sale")
+    tenths = amounts[amounts > 0] * 10
+
+    assert amounts.min() == 0
+    assert 0.95 < np.isclose(tenths, tenths.round()).mean() < 1
