@@ -104,6 +104,10 @@ audit-python:
 	$(PIP_AUDIT) -r .cache/pip-audit/shelfsense.txt
 	$(PIP_AUDIT) -r .cache/pip-audit/scanners.txt
 
+.PHONY: audit-node
+audit-node:
+	npm audit --package-lock-only --audit-level=high
+
 # Repair what Ruff can repair safely.
 fix:
 	$(RUN) ruff check --fix
