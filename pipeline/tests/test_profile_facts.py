@@ -23,3 +23,10 @@ def test_duplicate_rows_count_only_the_repeats(day: DayMaker, table: TableMaker)
     rows = table(day(), day(), day(), day(dt=DAYS[1]), day(product_id=2))
 
     assert facts.duplicate_rows(rows, DAYS) == 2
+
+
+def test_missing_days_are_added_over_series(day: DayMaker, table: TableMaker) -> None:
+    # Product 1 has two of the three days, and product 2 has one.
+    rows = table(day(), day(dt=DAYS[2]), day(product_id=2))
+
+    assert facts.missing_days(rows, DAYS) == 3

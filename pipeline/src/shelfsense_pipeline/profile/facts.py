@@ -20,3 +20,8 @@ def missing_values(rows: pl.LazyFrame) -> float:
 def duplicate_rows(rows: pl.LazyFrame, days: Sequence[str]) -> float:
     """Rows that repeat a store, product and day."""
     return float(count_days(rows, days)["repeated"].sum())
+
+
+def missing_days(rows: pl.LazyFrame, days: Sequence[str]) -> float:
+    """Days without a row, added up over all series."""
+    return float(count_days(rows, days)["missing"].sum())
