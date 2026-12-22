@@ -115,3 +115,8 @@ def in_stock_weeks(rows: pl.LazyFrame, week: Sequence[str]) -> float:
     never_out = (pl.col("stock_hour6_22_cnt") == 0).all().alias("never_out")
     weeks = rows.filter(pl.col("dt").is_in(week)).group_by(SERIES).agg(never_out)
     return measure(weeks, pl.col("never_out").mean())
+
+
+def average_daily_sales(rows: pl.LazyFrame, week: Sequence[str]) -> float:
+    """Mean sales of one series on one day, over the days of the week."""
+    return measure(rows, pl.col("sale_amount").filter(pl.col("dt").is_in(week)).mean())

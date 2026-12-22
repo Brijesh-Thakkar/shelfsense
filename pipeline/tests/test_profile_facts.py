@@ -123,3 +123,9 @@ def test_in_stock_weeks_need_every_day_in_stock(day: DayMaker, table: TableMaker
     )
 
     assert facts.in_stock_weeks(rows, DAYS[:2]) == 3 / 4
+
+
+def test_average_daily_sales_use_only_the_week(day: DayMaker, table: TableMaker) -> None:
+    rows = table(day({8: 1}), day({8: 2}, dt=DAYS[1]), day({8: 9}, dt=DAYS[2]))
+
+    assert facts.average_daily_sales(rows, DAYS[:2]) == 1.5
