@@ -56,3 +56,11 @@ def test_days_out_all_day_need_all_sixteen_hours(day: DayMaker, table: TableMake
     rows = table(day(), day(out=range(7, 24)), day(out=ALL_DAY), day(out=range(24)))
 
     assert facts.days_out_all_day(rows) == 2 / 4
+
+
+def test_only_partly_out_days_are_checked_at_closing(day: DayMaker, table: TableMaker) -> None:
+    rows = table(
+        day(), day(out=ALL_DAY), day(out=[20, 21]), day(out=[10, 21]), day(out=[21]), day(out=[20])
+    )
+
+    assert facts.partly_out_days_out_at_closing(rows) == 3 / 4

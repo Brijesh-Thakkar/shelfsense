@@ -7,6 +7,7 @@ import polars as pl
 from shelfsense_pipeline.dataset.rules import is_missing
 from shelfsense_pipeline.dataset.validate import count_days
 from shelfsense_pipeline.profile.hours import (
+    CLOSING_HOUR,
     STOCK_HOURS,
     count_hours,
     is_out,
@@ -49,3 +50,9 @@ def days_with_a_stockout(rows: pl.LazyFrame) -> float:
 def days_out_all_day(rows: pl.LazyFrame) -> float:
     """Share of rows with all 16 hours from 6 to 21 flagged."""
     return measure(rows, (pl.col("stock_hour6_22_cnt") == len(STOCK_HOURS)).mean())
+
+
+def partly_out_days_out_at_closing(rows: pl.LazyFrame) -> float:
+    """Of the rows with 1 to 15 flagged hours, the share with hour 21 flagged."""
+    partly = pl.col("stock_hour6_22_cnt").is_between(1, len(STOCK_HOURS) - 1)
+    return measure(rows, is_out(CLOSING_HOUR).filter(partly).mean())
