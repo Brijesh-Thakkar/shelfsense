@@ -3,7 +3,7 @@
 from datetime import date, timedelta
 from itertools import pairwise
 
-from shelfsense_pipeline.synthetic.calendar import list_days
+from shelfsense_pipeline.synthetic.calendar import list_days, non_working_days
 from shelfsense_pipeline.synthetic.config import SyntheticConfig
 
 
@@ -15,3 +15,12 @@ def test_days_match_the_real_periods_with_no_gaps(tiny_config: SyntheticConfig) 
     assert (days[train_days], days[-1]) == (date(2024, 6, 26), date(2024, 7, 2))
     assert len(days) == 97
     assert all(b - a == timedelta(days=1) for a, b in pairwise(days))
+
+
+def test_weekends_and_holidays_are_non_working(tiny_config: SyntheticConfig) -> None:
+    friday, saturday, sunday, monday = (date(2024, 4, 12) + timedelta(days=n) for n in range(4))
+    labour_day = date(2024, 5, 1)
+
+    flags = non_working_days([friday, saturday, sunday, monday, labour_day], tiny_config.calendar)
+
+    assert flags.tolist() == [0, 1, 1, 0, 1]

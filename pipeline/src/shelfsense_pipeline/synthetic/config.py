@@ -1,5 +1,6 @@
 """Typed settings, read from `config/synthetic.yaml`."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -21,6 +22,7 @@ class CalendarConfig:
     first_day: date
     train_days: int
     eval_days: int
+    weekday_holidays: Sequence[date]
 
 
 @dataclass(frozen=True, slots=True)
