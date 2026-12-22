@@ -154,6 +154,16 @@ profile:
 tiers:
 	$(RUN) python -m shelfsense_pipeline.profile tiers
 
+# Every feature with its description, and the total.
+.PHONY: list-features
+list-features:
+	$(RUN) python -m shelfsense_pipeline.features list
+
+# Time and peak memory of building every training row from the real data. It saves nothing.
+.PHONY: measure-features
+measure-features:
+	$(RUN) python -m shelfsense_pipeline.features measure
+
 # Fake data with known true demand, for tests and the local demo. Never a source of results.
 .PHONY: synthetic
 synthetic:
