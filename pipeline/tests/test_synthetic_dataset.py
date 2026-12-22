@@ -99,3 +99,18 @@ def test_the_hour_before_a_stockout_has_the_last_real_sale(tiny: Dataset) -> Non
     starts = flagged[:, 1:] & ~flagged[:, :-1]
     assert starts.any()
     assert (sold[:, :-1][starts] > 0).all()
+
+
+def test_the_day_columns_look_like_the_real_ones(tiny: Dataset) -> None:
+    sales = pl.concat([tiny.train, tiny.eval])
+    weather = ["precpt", "avg_temperature", "avg_humidity", "avg_wind_level"]
+    weekend = sales.filter(pl.col("dt").str.to_date().dt.weekday() >= 6)
+    discount = sales["discount"].to_numpy()
+
+    cities_and_days = sales.select("city_id", "dt").unique().height
+    assert sales.select("city_id", "dt", *weather).unique().height == cities_and_days
+    assert set(weekend["holiday_flag"]) == {1}
+    assert set(sales["holiday_flag"]) == {0, 1}
+    assert set(sales["activity_flag"]) == {0, 1}
+    assert 0 < (discount == 0).mean() < 0.02
+    assert 0 < (discount > 1).mean() < 0.02
