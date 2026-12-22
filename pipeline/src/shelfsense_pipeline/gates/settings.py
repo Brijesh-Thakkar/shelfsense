@@ -22,6 +22,7 @@ class GateG2:
 class Bootstrap:
     resamples: int
     seed: int
+    minimum_stores: int
 
 
 @dataclass(frozen=True, slots=True)
