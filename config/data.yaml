@@ -1,0 +1,7 @@
+# Settings for downloading and validating the real dataset. File sizes, hashes and row counts are in
+# data/manifest.json.
+
+download:
+  # Give up when the server sends nothing for this long.
+  timeout_seconds: 60
+  chunk_bytes: 1048576
