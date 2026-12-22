@@ -1,5 +1,7 @@
 """True demand by series, day and hour: what customers wanted, before any stockout."""
 
+from datetime import date
+
 import numpy as np
 import polars as pl
 
@@ -20,3 +22,10 @@ def draw_levels(series: pl.DataFrame, config: DemandConfig, rng: np.random.Gener
     by_store: Floats = factors(config.store_spread, store.max() + 1)[store]
     by_series = factors(config.series_spread, series.height)
     return config.daily_mean * by_product * by_store * by_series
+
+
+def day_factors(days: list[date], train_days: int, config: DemandConfig) -> Floats:
+    """The weekly pattern times steady growth, which carries on after the training days."""
+    weekday: Floats = np.array(config.weekday_factors)[[day.weekday() for day in days]]
+    growth: Floats = config.growth ** (np.arange(len(days)) / (train_days - 1))
+    return weekday * growth

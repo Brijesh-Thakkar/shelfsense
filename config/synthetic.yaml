@@ -66,3 +66,7 @@ demand:
   product_spread: 0.6
   store_spread: 0.25
   series_spread: 0.3
+  # Demand on the last training day compared with the first.
+  growth: 1.5
+  # Monday to Sunday.
+  weekday_factors: [0.95, 0.92, 0.94, 0.96, 1.04, 1.12, 1.07]

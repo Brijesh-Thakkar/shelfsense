@@ -68,6 +68,8 @@ class DemandConfig:
     product_spread: float
     store_spread: float
     series_spread: float
+    growth: float
+    weekday_factors: Sequence[float]
 
 
 @dataclass(frozen=True, slots=True)
