@@ -91,6 +91,19 @@ scan-code:
 		--config p/github-actions .
 	python3 scripts/sarif_gate.py .cache/semgrep/report.sarif
 
+# pip-audit has no severity filter, so it fails on any known vulnerability.
+PIP_AUDIT := $(SCAN) pip-audit --cache-dir .cache/pip-audit --progress-spinner off \
+	--disable-pip --require-hashes
+.PHONY: audit-python
+audit-python:
+	@mkdir -p .cache/pip-audit
+	uv export --quiet --locked --all-packages --all-groups --no-emit-workspace \
+		--output-file .cache/pip-audit/shelfsense.txt
+	uv export --quiet --locked --project scripts/scanners --no-emit-project \
+		--output-file .cache/pip-audit/scanners.txt
+	$(PIP_AUDIT) -r .cache/pip-audit/shelfsense.txt
+	$(PIP_AUDIT) -r .cache/pip-audit/scanners.txt
+
 # Repair what Ruff can repair safely.
 fix:
 	$(RUN) ruff check --fix
