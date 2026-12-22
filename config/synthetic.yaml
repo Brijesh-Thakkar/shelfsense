@@ -91,8 +91,8 @@ demand:
 
 stock:
   # Morning stock is expected demand times a log-normal factor with this median and log spread.
-  cover_median: 1.05
-  cover_spread: 0.4
+  cover_median: 0.95
+  cover_spread: 0.5
   # Share of days on which no stock comes in the morning.
   empty_morning_share: 0.045
   # Share of days with a second delivery, its possible hours (inclusive) and its size compared with
