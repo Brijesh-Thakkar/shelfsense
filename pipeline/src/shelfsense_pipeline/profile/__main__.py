@@ -8,26 +8,20 @@ from resource import RUSAGE_SELF, getrusage
 from time import perf_counter
 from typing import Final
 
-import numpy as np
-
 from shelfsense_pipeline.dataset.files import MANIFEST, RAW_FOLDER, DatasetError, open_split
 from shelfsense_pipeline.dataset.manifest import load_manifest
 from shelfsense_pipeline.dataset.settings import SETTINGS, load_settings
-from shelfsense_pipeline.profile.measure import measure_profile
-from shelfsense_pipeline.profile.report import facts_table, render
+from shelfsense_pipeline.profile.report import facts_table
+from shelfsense_pipeline.profile.run import profile_train
 from shelfsense_pipeline.profile.settings import PROFILE_SETTINGS, load_profile_settings
 from shelfsense_pipeline.profile.tiers import (
     TIER_CUTS,
     find_cuts,
-    load_cuts,
     save_cuts,
     series_levels,
 )
-from shelfsense_pipeline.synthetic.config import load_config
-from shelfsense_pipeline.synthetic.generate import generate
 
 REPORT: Final = Path("docs/data-profile.md")
-SYNTHETIC_SETTINGS: Final = Path("config/synthetic.yaml")
 
 
 def run_tiers(options: argparse.Namespace) -> int:
@@ -46,17 +40,8 @@ def run_tiers(options: argparse.Namespace) -> int:
 def run_profile(options: argparse.Namespace) -> int:
     """Write the profile, but only when every published fact and the flag check pass."""
     started = perf_counter()
-    settings, data = load_profile_settings(options.config), load_settings(SETTINGS).validation
-    manifest, days = load_manifest(options.manifest), data.periods["train"].days()
-    synthetic = load_config(SYNTHETIC_SETTINGS, settings.synthetic_size)
-    profile = measure_profile(
-        rows=open_split("train", manifest, options.raw),
-        synthetic=generate(synthetic, np.random.default_rng(synthetic.seed)).train.lazy(),
-        days=days,
-        tolerance=data.sum_tolerance,
-        settings=settings,
-        cuts=load_cuts(options.tiers),
-    )
+    settings, manifest = load_profile_settings(options.config), load_manifest(options.manifest)
+    profile, page = profile_train(manifest, options.raw, settings, options.tiers)
     print(facts_table(profile.facts))
     print(f"Flag check: {'pass' if profile.flag_check_passed else 'FAIL'}")
     # Linux counts the peak in units of 1024 bytes.
@@ -65,7 +50,7 @@ def run_profile(options: argparse.Namespace) -> int:
     if not profile.passed:
         print(f"Stopped: a check failed, so {options.out} was not written", file=sys.stderr)
         return 1
-    options.out.write_text(render(profile, manifest, settings, len(days)), encoding="utf-8")
+    options.out.write_text(page, encoding="utf-8")
     print(f"Wrote {options.out}")
     return 0
 

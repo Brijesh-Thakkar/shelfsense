@@ -68,7 +68,7 @@ def test_the_profile_is_the_same_on_a_second_run_and_never_opens_eval(
         opened.append(split)
         return open_split(split, manifest, folder)
 
-    monkeypatch.setattr("shelfsense_pipeline.profile.__main__.open_split", spy)
+    monkeypatch.setattr("shelfsense_pipeline.profile.run.open_split", spy)
     # The raw folder holds only train.parquet, so any other way to open eval.parquet fails too.
     assert [path.name for path in (tmp_path / "raw").iterdir()] == ["train.parquet"]
 

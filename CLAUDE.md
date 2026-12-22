@@ -76,6 +76,11 @@ docs/      PRD, data profile, model card, threat model, runbooks, decisions
 - `make validate-data`: check the contents of the real files. It fails if any rule is broken or skipped.
 - `make profile`: measure the real training data and write `docs/data-profile.md`. Never edit that file
   by hand. It is not written when a published fact fails.
+- `make list-features`: every feature with its description, and the total.
+- `make measure-features`: build every training row from the real data, and show the time and peak
+  memory. It saves nothing.
+- `make gate-g1`: run gate G1 on the real data and write `docs/gates/G1.md`. It fails if any check
+  fails or if work is not committed, so commit first. Never edit that file by hand.
 - `make synthetic`: build the fake dataset in `.cache/synthetic`. Never report its numbers.
 
 ## Sandbox notes
