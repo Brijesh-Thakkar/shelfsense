@@ -6,7 +6,8 @@ import numpy as np
 import polars as pl
 import pytest
 from shelfsense_pipeline.schema import OUT_OF_STOCK, SALES_SCHEMA
-from shelfsense_pipeline.synthetic.generate import Dataset
+from shelfsense_pipeline.synthetic.config import SyntheticConfig
+from shelfsense_pipeline.synthetic.generate import Dataset, generate
 from shelfsense_pipeline.synthetic.summary import summarise
 from shelfsense_pipeline.synthetic.types import Floats
 
@@ -122,3 +123,13 @@ def test_true_demand_grows_over_the_training_days(tiny: Dataset) -> None:
 
     # Four whole weeks at each end, so the weekly pattern cancels out.
     assert demand[62:90].mean() > 1.1 * demand[:28].mean()
+
+
+def test_the_seed_decides_everything(tiny: Dataset, tiny_config: SyntheticConfig) -> None:
+    same = generate(tiny_config, np.random.default_rng(tiny_config.seed))
+    other = generate(tiny_config, np.random.default_rng(tiny_config.seed + 1))
+
+    for name in ("train", "eval", "true_demand"):
+        table: pl.DataFrame = getattr(tiny, name)
+        assert table.equals(getattr(same, name))
+        assert not table.equals(getattr(other, name))
