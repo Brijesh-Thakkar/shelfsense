@@ -5,6 +5,7 @@ from pathlib import Path
 
 import numpy as np
 import polars as pl
+import pytest
 from shelfsense_pipeline.features import families
 from shelfsense_pipeline.features.families import Ask, Family
 from shelfsense_pipeline.features.panel import PLAN_COLUMNS, Grid, Panel
@@ -86,3 +87,20 @@ def test_recent_levels_with_one_day_of_history() -> None:
     assert found["demand_lag_0d"] == [1, 1]
     assert np.array_equal(found["demand_same_weekday_1w"], [MISSING, 1], equal_nan=True)
     assert len(missing(found)) == len(found) - 2
+
+
+def test_trend() -> None:
+    # Series 0 doubles in the last week, and series 1 sells nothing at all.
+    view = make_view(demand=[[1.0] * 21 + [2.0] * 7, [0.0] * 28])
+
+    found = run(families.trend, view, [0, 1], [1, 1])
+
+    assert found["demand_trend_7d_14d"][0] == pytest.approx(2 / 1.5)
+    assert found["demand_trend_7d_28d"][0] == pytest.approx(2 / 1.25)
+    assert all(np.isnan(values[1]) for values in found.values())
+
+
+def test_trend_is_missing_until_the_long_window_is_full() -> None:
+    found = run(families.trend, make_view(demand=np.ones((1, 27))), [0], [1])
+
+    assert missing(found) == {"demand_trend_7d_28d"}

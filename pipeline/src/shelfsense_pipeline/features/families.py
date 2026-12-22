@@ -70,3 +70,14 @@ def recent_levels(view: View, ask: Ask, settings: FeatureSettings) -> Features:
     }
     weekday_mean = mean(np.stack(list(weekdays.values()), axis=1))
     return {**lags, **weekdays, "demand_same_weekday_mean": weekday_mean, **means, **spreads}
+
+
+def trend(view: View, ask: Ask, settings: FeatureSettings) -> Features:
+    """Demand rises over the period (trap 8), and one ratio says how fast at any sales level."""
+    found = {}
+    for short, long in settings.trend_windows:
+        recent, usual = (mean(window(view, ask.demand, days)) for days in (short, long))
+        ratio = np.full(len(usual), np.nan)
+        np.divide(recent, usual, out=ratio, where=usual > 0)
+        found[f"demand_trend_{short}d_{long}d"] = ratio[ask.series]
+    return found

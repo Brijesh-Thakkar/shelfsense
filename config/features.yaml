@@ -12,6 +12,9 @@ same_weekday_weeks: [1, 2, 3, 4]
 mean_windows: [3, 7, 14, 28]
 spread_windows: [7, 28]
 
+# Trend: the average over the first window divided by the average over the second.
+trend_windows: [[7, 14], [7, 28]]
+
 # Every feature by family, each with one line that says what it is. The builder fails when this list
 # and the features it made differ. Only features of the `plan` family may depend on the plan.
 features:
@@ -34,3 +37,6 @@ features:
     demand_mean_28d: Average demand over the last 28 days.
     demand_std_7d: Standard deviation of demand over the last 7 days.
     demand_std_28d: Standard deviation of demand over the last 28 days.
+  trend:
+    demand_trend_7d_14d: Average demand over the last 7 days divided by that over the last 14.
+    demand_trend_7d_28d: Average demand over the last 7 days divided by that over the last 28.

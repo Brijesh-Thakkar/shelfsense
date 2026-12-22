@@ -18,6 +18,7 @@ class FeatureSettings:
     same_weekday_weeks: Sequence[int]
     mean_windows: Sequence[int]
     spread_windows: Sequence[int]
+    trend_windows: Sequence[Sequence[int]]
     features: Mapping[str, Mapping[str, str]]
 
     @property
