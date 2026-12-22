@@ -1,0 +1,10 @@
+# Settings for the synthetic dataset: a test fixture, never a source of results.
+# See docs/decisions/0004-synthetic-data.md.
+
+seed: 20240328
+
+# `tiny` is for unit tests, `small` is for CI and the local demo.
+# Each store sells between `min_products` and `max_products` of the products.
+sizes:
+  tiny: { cities: 2, stores: 4, products: 12, min_products: 3, max_products: 9 }
+  small: { cities: 4, stores: 20, products: 60, min_products: 5, max_products: 50 }
