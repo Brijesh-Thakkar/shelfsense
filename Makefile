@@ -190,6 +190,15 @@ recover-nights:
 fit-judge:
 	$(RUN) python -m shelfsense_pipeline.judge fit
 
+# Score every recovery method on days whose truth is known, and write docs/recovery-results.md.
+# Commit first. DAYS=judging also needs CONFIRM=yes REASON="why", and adds a line to
+# docs/judging-log.md. Choices are made on the tuning days only.
+DAYS ?= tuning
+.PHONY: judge-recovery
+judge-recovery:
+	$(RUN) python -m shelfsense_pipeline.judge recovery --days "$(DAYS)" --confirm "$(CONFIRM)" \
+		--reason "$(REASON)"
+
 # Gate G1, on the real data. It writes docs/gates/G1.md and fails if any check fails. Commit first.
 .PHONY: gate-g1
 gate-g1:
