@@ -25,3 +25,9 @@ def duplicate_rows(rows: pl.LazyFrame, days: Sequence[str]) -> float:
 def missing_days(rows: pl.LazyFrame, days: Sequence[str]) -> float:
     """Days without a row, added up over all series."""
     return float(count_days(rows, days)["missing"].sum())
+
+
+def wrong_daily_totals(rows: pl.LazyFrame, tolerance: float) -> float:
+    """Rows whose daily sales differ from the sum of the 24 hourly sales."""
+    gap = pl.col("sale_amount") - pl.col("hours_sale").list.sum()
+    return measure(rows, (gap.abs() > tolerance).sum())

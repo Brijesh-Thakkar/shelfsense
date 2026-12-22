@@ -30,3 +30,10 @@ def test_missing_days_are_added_over_series(day: DayMaker, table: TableMaker) ->
     rows = table(day(), day(dt=DAYS[2]), day(product_id=2))
 
     assert facts.missing_days(rows, DAYS) == 3
+
+
+def test_wrong_daily_totals_ignore_float_rounding(day: DayMaker, table: TableMaker) -> None:
+    sales = {8: 0.1, 9: 0.2}
+    rows = table(day(sales), day(sales, sale_amount=0.3), day(sales, sale_amount=0.4))
+
+    assert facts.wrong_daily_totals(rows, TOLERANCE) == 1
