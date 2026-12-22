@@ -16,6 +16,7 @@ web/       React app
 edge/      Cloudflare Worker
 config/    economics, features, gates, served stores
 tests/     cross-part and security tests
+scripts/   installers for pinned tools, security scanners
 docs/      PRD, data profile, model card, threat model, runbooks, decisions
 .github/   workflows, Dependabot
 ```
@@ -68,6 +69,8 @@ docs/      PRD, data profile, model card, threat model, runbooks, decisions
 - `make check`: every local check (lock files, lint, format, types, tests, builds) for Python, web
   and edge. Run before each commit. `make -j4 check` is faster.
 - `make fix`: apply Ruff's safe fixes and formatting.
+- `make security`: every security scanner that can run locally. It says which ones it skipped.
+- `scripts/install-gitleaks.sh`: run once per clone. The pre-commit hook needs it.
 - `make test`: all tests, with branch coverage for Python.
 
 ## Sandbox notes
@@ -77,6 +80,7 @@ docs/      PRD, data profile, model card, threat model, runbooks, decisions
   `PATH="$PWD/.cache/uv-bootstrap/bin:$PATH" make check`.
 - Node must match `.nvmrc`. A private copy is in `.cache/node/bin`, which git ignores. Add it to
   PATH the same way, and set `npm_config_cache="$PWD/.cache/npm"`.
+- `make security` needs about 2.5 GB of free disk, mostly for Trivy's database in `.cache/trivy`.
 - The sandbox creates placeholder files (`.bashrc`, `.vscode` and so on) that show as untracked.
   Never stage or delete them.
 - `make check` must pass before EVERY commit, including Makefile commits. Chain them with `&&` so a

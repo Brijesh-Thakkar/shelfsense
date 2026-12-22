@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Runs before every commit, so it must stay fast. `make check` is the full check.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+gitleaks=.cache/bin/gitleaks
+if [ ! -x "$gitleaks" ]; then
+  echo "Commit blocked: Gitleaks is missing. Install it with:" >&2
+  echo "  scripts/install-gitleaks.sh" >&2
+  exit 1
+fi
+
+# --redact keeps the secret itself out of the terminal and any log.
+if ! "$gitleaks" git --pre-commit --staged --redact --verbose --no-banner; then
+  echo "Commit blocked: Gitleaks found a secret in the staged changes, or could not run." >&2
+  exit 1
+fi
+
+make --no-print-directory --silent lint-python
+
+# ESLint takes a few seconds, so run it only when a commit touches what it checks.
+if ! git diff --cached --quiet -- '*.js' '*.ts' '*.tsx' '*.json' '*.jsonc'; then
+  make --no-print-directory --silent lint-node-fast
+fi

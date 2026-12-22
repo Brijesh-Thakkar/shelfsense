@@ -8,19 +8,21 @@ export WRANGLER_LOG_PATH := $(CURDIR)/.cache/wrangler/logs
 export WRANGLER_REGISTRY_PATH := $(CURDIR)/.cache/wrangler/registry
 export CLOUDFLARE_CF_FETCH_ENABLED := false
 
-.PHONY: check check-python check-node fix test
+.PHONY: check check-python check-node lint-python fix test
 
 # Every local check. Stops at the first failure. `make -j4 check` runs independent parts together.
 check: check-python check-node
 
-check-python:
+check-python: lint-python
 	uv lock --check
-	$(RUN) ruff check
-	$(RUN) ruff format --check
 	$(RUN) mypy
 	$(RUN) pytest
 
-.PHONY: lint-node root-types root-test web-types web-test web-build \
+lint-python:
+	$(RUN) ruff check
+	$(RUN) ruff format --check
+
+.PHONY: lint-node lint-node-fast root-types root-test web-types web-test web-build \
 	edge-types edge-test edge-build
 check-node: lint-node root-types root-test web-types web-test web-build \
 	edge-types edge-test edge-build
@@ -35,6 +37,10 @@ $(WORKER_TYPES): edge/wrangler.jsonc $(NODE_DEPS)
 
 lint-node: $(NODE_DEPS) $(WORKER_TYPES)
 	npm run lint
+
+# For the pre-commit hook: rechecks only files whose content changed. `make check` rechecks all.
+lint-node-fast: $(NODE_DEPS) $(WORKER_TYPES)
+	npm run lint -- --cache --cache-strategy content --cache-location .cache/eslint/
 
 root-types: $(NODE_DEPS)
 	npm run types
@@ -60,6 +66,69 @@ edge-test: $(NODE_DEPS) web-build
 
 edge-build: $(NODE_DEPS) web-build
 	npm run -w edge build
+
+# Secret scan of the whole history. A shallow clone would hide old commits, so refuse one.
+.PHONY: scan-secrets
+scan-secrets:
+	@test "$$(git rev-parse --is-shallow-repository)" = false || \
+		{ echo "Shallow clone: fetch the full history first." >&2; exit 1; }
+	scripts/install-gitleaks.sh
+	.cache/bin/gitleaks git --redact --verbose --no-banner
+
+# Scanners. CI runs these same targets. Each keeps its files in .cache, never in the home folder.
+SCAN := uv run --locked --project scripts/scanners
+export SEMGREP_SEND_METRICS := off
+export SEMGREP_ENABLE_VERSION_CHECK := 0
+export SEMGREP_SETTINGS_FILE := $(CURDIR)/.cache/semgrep/settings.yml
+export SEMGREP_LOG_FILE := $(CURDIR)/.cache/semgrep/semgrep.log
+
+# Prints every finding, then fails on high ones.
+.PHONY: scan-code
+scan-code:
+	@mkdir -p .cache/semgrep
+	$(SCAN) semgrep scan --quiet --sarif-output=.cache/semgrep/report.sarif \
+		--config p/default --config p/python --config p/typescript --config p/react \
+		--config p/github-actions .
+	python3 scripts/sarif_gate.py .cache/semgrep/report.sarif
+
+# pip-audit has no severity filter, so it fails on any known vulnerability.
+PIP_AUDIT := $(SCAN) pip-audit --cache-dir .cache/pip-audit --progress-spinner off \
+	--disable-pip --require-hashes
+.PHONY: audit-python
+audit-python:
+	@mkdir -p .cache/pip-audit
+	uv export --quiet --locked --all-packages --all-groups --no-emit-workspace \
+		--output-file .cache/pip-audit/shelfsense.txt
+	uv export --quiet --locked --project scripts/scanners --no-emit-project \
+		--output-file .cache/pip-audit/scanners.txt
+	$(PIP_AUDIT) -r .cache/pip-audit/shelfsense.txt
+	$(PIP_AUDIT) -r .cache/pip-audit/scanners.txt
+
+.PHONY: audit-node
+audit-node:
+	npm audit --package-lock-only --audit-level=high
+
+# Known vulnerabilities in the lock files, and unsafe settings in config files. It scans a copy of
+# the files Git tracks, so it sees the same thing here as in CI. The container image scan arrives
+# with the API Dockerfile in M7.
+.PHONY: scan-files
+scan-files:
+	scripts/install-trivy.sh
+	rm -rf .cache/trivy-input
+	git checkout-index --all --prefix=.cache/trivy-input/
+	.cache/bin/trivy filesystem --cache-dir .cache/trivy --quiet --disable-telemetry \
+		--skip-version-check --scanners vuln,misconfig --include-dev-deps \
+		--severity HIGH,CRITICAL --exit-code 1 .cache/trivy-input
+
+# Fails on any finding. With GH_TOKEN set it also checks the actions against GitHub's advisories.
+.PHONY: scan-workflows
+scan-workflows:
+	$(SCAN) zizmor --no-progress .github
+
+# Every scanner that can run on this machine. Skips the others with a message.
+.PHONY: security
+security:
+	@MAKE="$(MAKE)" scripts/security.sh
 
 # Repair what Ruff can repair safely.
 fix:
