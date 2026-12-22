@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 from shelfsense_pipeline.dataset.files import DatasetError, find_fault, open_split
-from shelfsense_pipeline.dataset.manifest import FileEntry
+from shelfsense_pipeline.dataset.manifest import FileEntry, load_manifest
 from shelfsense_pipeline.synthetic.generate import Dataset
 
 SOURCE = Path(__file__).parents[1] / "src"
@@ -45,8 +45,10 @@ def test_any_other_file_has_a_fault(tmp_path: Path, content: bytes | None, fault
 
 
 def test_the_pinned_files_open(tiny: Dataset, tiny_folder: Path, tiny_manifest: Path) -> None:
-    assert open_split("train", tiny_manifest, tiny_folder).collect().equals(tiny.train)
-    assert open_split("eval", tiny_manifest, tiny_folder).collect().equals(tiny.eval)
+    assert (
+        open_split("train", load_manifest(tiny_manifest), tiny_folder).collect().equals(tiny.train)
+    )
+    assert open_split("eval", load_manifest(tiny_manifest), tiny_folder).collect().equals(tiny.eval)
 
 
 def test_one_changed_byte_stops_the_file_from_opening(
@@ -57,12 +59,12 @@ def test_one_changed_byte_stops_the_file_from_opening(
     (tmp_path / "eval.parquet").write_bytes(content)
 
     with pytest.raises(DatasetError, match=r"SHA-256.*Run `make data`"):
-        open_split("eval", tiny_manifest, tmp_path)
+        open_split("eval", load_manifest(tiny_manifest), tmp_path)
 
 
 def test_a_missing_file_says_what_to_do(tmp_path: Path, tiny_manifest: Path) -> None:
     with pytest.raises(DatasetError, match=r"missing.*Run `make data`"):
-        open_split("train", tiny_manifest, tmp_path)
+        open_split("train", load_manifest(tiny_manifest), tmp_path)
 
 
 def test_no_other_code_names_the_raw_folder() -> None:
