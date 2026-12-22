@@ -84,6 +84,11 @@ docs/      PRD, data profile, model card, threat model, runbooks, decisions
 - `make recover-pattern CUTOFF=62`: the hourly pattern of the three largest categories.
 - `make recover-nights CUTOFF=62`: how much R1 changes when hours 0 to 5 always count as observed. It
   is a report. Never choose by it.
+- `make fit-judge`: compare the pretend run-outs of the recovery judge with the real ones. It changes
+  no setting.
+- `make judge-recovery DAYS=tuning`: score every recovery method on days 43 to 62 and write
+  `docs/recovery-results.md`. Commit first. Never edit that file by hand. `DAYS=judging` needs
+  `CONFIRM=yes REASON="why"` and is logged in `docs/judging-log.md`: only run it when the owner asks.
 - `make gate-g1`: run gate G1 on the real data and write `docs/gates/G1.md`. It fails if any check
   fails or if work is not committed, so commit first. Never edit that file by hand.
 - `make synthetic`: build the fake dataset in `.cache/synthetic`. Never report its numbers.
