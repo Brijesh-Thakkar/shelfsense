@@ -93,3 +93,30 @@ def test_the_tier_table_uses_only_the_tier_days(day: DayMaker, table: TableMaker
         ("medium", 1, 3.0, 1, 1 / 16, 0.0),
         ("high", 1, 5.0, 0, 0.0, 0.0),
     ]
+
+
+def test_price_bands_separate_invalid_and_full_prices(day: DayMaker, table: TableMaker) -> None:
+    rows = table(
+        day({8: 1}, discount=0),
+        day({8: 2}, discount=0.5, activity_flag=0),
+        day({8: 4}, discount=0.5),
+        day({8: 9}, discount=0.5, out=ALL_DAY),
+        day({8: 3}, discount=0.51),
+        day({8: 5}, discount=1),
+        day({8: 6}, discount=1.2),
+        day({8: 7}, discount=1),
+    )
+
+    found = tables.price_bands(rows, [0.5, 0.8])
+
+    assert found.select("discount", "rows", "in_stock_sales").rows() == [
+        ("0 (invalid)", 1, 1.0),
+        ("above 0, up to 0.5", 3, 3.0),
+        ("above 0.5, up to 0.8", 1, 3.0),
+        ("above 0.8, below 1", 0, None),
+        ("1 (full price)", 2, 6.0),
+        ("above 1 (invalid)", 1, 6.0),
+    ]
+    assert found.row(1, named=True)["activity"] == pytest.approx(2 / 3)
+    assert found.row(1, named=True)["hours_out"] == pytest.approx(1 / 3)
+    assert found["share"].sum() == 1

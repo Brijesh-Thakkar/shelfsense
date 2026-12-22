@@ -128,3 +128,49 @@ def tier_table(
         .join(by_day, on="tier", how="left", maintain_order="left")
         .collect(engine="streaming")
     )
+
+
+def price_band(edges: Sequence[float]) -> pl.Expr:
+    """The position of the band. A discount of 0.8 means that the customer pays 80%."""
+    discount = pl.col("discount")
+    inner = pl.sum_horizontal((discount > edge).cast(pl.Int64) for edge in edges)
+    # 0 is invalid, then one band up to each edge and one below full price, full price, above 1.
+    return (
+        pl.when(discount == 0)
+        .then(0)
+        .when(discount > 1)
+        .then(len(edges) + 3)
+        .when(discount == 1)
+        .then(len(edges) + 2)
+        .otherwise(inner + 1)
+    )
+
+
+def band_names(edges: Sequence[float]) -> list[str]:
+    limits = [0.0, *edges]
+    inner = [f"above {low:g}, up to {high:g}" for low, high in zip(limits, edges, strict=False)]
+    last = f"above {limits[-1]:g}, below 1"
+    return ["0 (invalid)", *inner, last, "1 (full price)", "above 1 (invalid)"]
+
+
+def price_bands(rows: pl.LazyFrame, edges: Sequence[float]) -> pl.DataFrame:
+    names = band_names(edges)
+    found = (
+        rows.group_by(price_band(edges).cast(pl.Int64).alias("band"))
+        .agg(
+            rows=pl.len(),
+            activity=(pl.col("activity_flag") == 1).mean(),
+            hours_out=FLAGGED_HOURS.mean() / len(STOCK_HOURS),
+            in_stock_sales=SALES.filter(FLAGGED_HOURS == 0).mean(),
+        )
+        .collect(engine="streaming")
+    )
+    order = pl.DataFrame({"discount": names}).with_columns(
+        band=pl.int_range(pl.len(), dtype=pl.Int64)
+    )
+    return (
+        order.join(found, on="band", how="left", maintain_order="left")
+        .with_columns(pl.col("rows").fill_null(0))
+        .with_columns(share=pl.col("rows") / pl.col("rows").sum())
+        .drop("band")
+    )
