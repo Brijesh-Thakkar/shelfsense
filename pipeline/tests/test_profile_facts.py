@@ -50,3 +50,9 @@ def test_days_with_a_stockout_need_one_flagged_hour(day: DayMaker, table: TableM
     rows = table(day(), day(out=[23]), day(out=[21]), day(out=ALL_DAY))
 
     assert facts.days_with_a_stockout(rows) == 2 / 4
+
+
+def test_days_out_all_day_need_all_sixteen_hours(day: DayMaker, table: TableMaker) -> None:
+    rows = table(day(), day(out=range(7, 24)), day(out=ALL_DAY), day(out=range(24)))
+
+    assert facts.days_out_all_day(rows) == 2 / 4

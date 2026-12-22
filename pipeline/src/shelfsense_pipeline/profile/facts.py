@@ -44,3 +44,8 @@ def hours_out_of_stock(rows: pl.LazyFrame) -> float:
 def days_with_a_stockout(rows: pl.LazyFrame) -> float:
     """Share of rows with at least one flagged hour from 6 to 21."""
     return measure(rows, (pl.col("stock_hour6_22_cnt") > 0).mean())
+
+
+def days_out_all_day(rows: pl.LazyFrame) -> float:
+    """Share of rows with all 16 hours from 6 to 21 flagged."""
+    return measure(rows, (pl.col("stock_hour6_22_cnt") == len(STOCK_HOURS)).mean())
