@@ -70,3 +70,5 @@ demand:
   growth: 1.5
   # Monday to Sunday.
   weekday_factors: [0.95, 0.92, 0.94, 0.96, 1.04, 1.12, 1.07]
+  # Demand is multiplied by discount ** -discount_elasticity.
+  discount_elasticity: 1.2

@@ -29,3 +29,12 @@ def day_factors(days: list[date], train_days: int, config: DemandConfig) -> Floa
     weekday: Floats = np.array(config.weekday_factors)[[day.weekday() for day in days]]
     growth: Floats = config.growth ** (np.arange(len(days)) / (train_days - 1))
     return weekday * growth
+
+
+def expect_daily(
+    levels: Floats, factors: Floats, discounts: Floats, config: DemandConfig
+) -> Floats:
+    """Expected demand by series and day. A lower price sells more."""
+    lift: Floats = discounts**-config.discount_elasticity
+    expected: Floats = levels[:, None] * factors * lift
+    return expected

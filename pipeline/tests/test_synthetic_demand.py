@@ -6,7 +6,7 @@ import numpy as np
 import polars as pl
 import pytest
 from shelfsense_pipeline.synthetic.config import SyntheticConfig
-from shelfsense_pipeline.synthetic.demand import day_factors, draw_levels
+from shelfsense_pipeline.synthetic.demand import day_factors, draw_levels, expect_daily
 
 
 def test_levels_differ_by_product_and_store(tiny_config: SyntheticConfig) -> None:
@@ -31,3 +31,16 @@ def test_days_follow_the_week_and_grow(tiny_config: SyntheticConfig) -> None:
     assert factors[0] == pytest.approx(config.weekday_factors[0])
     assert factors[91] == pytest.approx(config.weekday_factors[0] * config.growth)
     assert factors[5] > factors[4] > factors[3]  # Saturday, Friday, Thursday
+
+
+def test_a_discount_raises_expected_demand(tiny_config: SyntheticConfig) -> None:
+    expected = expect_daily(
+        np.array([1.0, 2.0]),
+        np.array([1.0, 1.5]),
+        np.array([[1.0, 1.0], [1.0, 0.5]]),
+        tiny_config.demand,
+    )
+
+    assert expected[0].tolist() == [1.0, 1.5]
+    assert expected[1, 0] == 2.0
+    assert expected[1, 1] > 3.0
