@@ -28,19 +28,29 @@ def morning(stock: int) -> list[int]:
 @example(demand=NOTHING, deliveries=morning(5))
 @example(demand=NOTHING, deliveries=NOTHING)
 @example(demand=ONE_EACH_HOUR, deliveries=morning(24))
+@example(demand=[2] * 24, deliveries=[1, 50, *[0] * 22])
 def test_selling_follows_the_stock(demand: list[int], deliveries: list[int]) -> None:
     wanted, delivered = np.array(demand), np.array(deliveries)
 
     sales, out = sell_until_empty(wanted, delivered)
 
-    left = delivered.cumsum() - sales.cumsum()
-    at_start = left + sales
+    lost = sales < wanted
     assert (sales >= 0).all()
     assert (sales <= wanted).all()
-    assert (left >= 0).all()
-    assert (out == (at_start == 0)).all()
-    # Demand is lost only once the shelf is empty.
-    assert (left[sales < wanted] == 0).all()
+    assert (sales.cumsum() <= delivered.cumsum()).all()
+    assert (sales[out] == 0).all()
+    # Lost demand always leaves a flag: on that hour, or on the next if the item ran out during it.
+    assert (out[:-1] | out[1:])[lost[:-1]].all()
+
+
+@given(demand=day, stock=st.integers(0, 60))
+def test_without_later_deliveries_a_flag_means_an_empty_shelf(
+    demand: list[int], stock: int
+) -> None:
+    sales, out = sell_until_empty(np.array(demand), np.array(morning(stock)))
+
+    left_at_start = stock - sales.cumsum() + sales
+    assert (out == (left_at_start == 0)).all()
 
 
 def sell(demand: list[int], stock: int) -> tuple[Ints, list[int]]:

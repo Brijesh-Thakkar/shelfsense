@@ -13,15 +13,23 @@ def sell_until_empty(demand: Ints, deliveries: Ints) -> tuple[Ints, Bools]:
     Both inputs have hours on the last axis. A delivery arrives as its hour starts, and nothing is
     kept for the next day. An hour is out of stock when it starts with none, so the hour in which an
     item runs out is not flagged, although only part of its demand was served.
+
+    A delivery waits one hour if the item ran out in the hour before. Otherwise that stockout would
+    leave no flag, and the day would look fully stocked although sales were lost.
     """
     sales = np.zeros_like(demand)
     out_of_stock = np.zeros(demand.shape, dtype=np.bool_)
     on_hand = np.zeros(demand.shape[:-1], dtype=np.int64)
+    waiting = np.zeros_like(on_hand)
+    just_ran_out = np.zeros(on_hand.shape, dtype=np.bool_)
     for hour in range(demand.shape[-1]):
-        on_hand = on_hand + deliveries[..., hour]
+        waiting = waiting + deliveries[..., hour]
+        on_hand = on_hand + np.where(just_ran_out, 0, waiting)
+        waiting = np.where(just_ran_out, waiting, 0)
         out_of_stock[..., hour] = on_hand == 0
         sales[..., hour] = np.minimum(on_hand, demand[..., hour])
         on_hand = on_hand - sales[..., hour]
+        just_ran_out = (on_hand == 0) & ~out_of_stock[..., hour]
     return sales, out_of_stock
 
 
