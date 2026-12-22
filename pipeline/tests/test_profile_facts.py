@@ -44,3 +44,9 @@ def test_hours_out_of_stock_ignore_the_night(day: DayMaker, table: TableMaker) -
     rows = table(day(out=[5, 6, 7, 20, 21, 22]), day())
 
     assert facts.hours_out_of_stock(rows) == 4 / 32
+
+
+def test_days_with_a_stockout_need_one_flagged_hour(day: DayMaker, table: TableMaker) -> None:
+    rows = table(day(), day(out=[23]), day(out=[21]), day(out=ALL_DAY))
+
+    assert facts.days_with_a_stockout(rows) == 2 / 4

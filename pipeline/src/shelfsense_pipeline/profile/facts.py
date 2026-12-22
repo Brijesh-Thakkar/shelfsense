@@ -39,3 +39,8 @@ def wrong_daily_totals(rows: pl.LazyFrame, tolerance: float) -> float:
 def hours_out_of_stock(rows: pl.LazyFrame) -> float:
     """Share of all hours 6 to 21 that are flagged."""
     return measure(rows, count_hours(is_out, STOCK_HOURS) / (pl.len() * len(STOCK_HOURS)))
+
+
+def days_with_a_stockout(rows: pl.LazyFrame) -> float:
+    """Share of rows with at least one flagged hour from 6 to 21."""
+    return measure(rows, (pl.col("stock_hour6_22_cnt") > 0).mean())
