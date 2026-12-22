@@ -23,3 +23,44 @@ def zero_extent(rows: pl.LazyFrame) -> dict[str, float]:
         share_of_sales=SALES.filter(IS_ZERO).sum() / SALES.sum(),
     )
     return found.collect(engine="streaming").row(0, named=True)
+
+
+def zero_sales_levels(rows: pl.LazyFrame) -> pl.DataFrame:
+    """Daily sales on fully in-stock days. The middle two lines hold exactly the same series."""
+    in_stock = rows.filter(FLAGGED_HOURS == 0).select(*SERIES, zero=IS_ZERO, sales=SALES)
+    zero = pl.col("zero")
+    ever_zero = rows.group_by(SERIES).agg(ever_zero=IS_ZERO.any())
+    kinds = in_stock.group_by(SERIES).agg(has_both=zero.any() & (~zero).any())
+    marked = in_stock.join(ever_zero, on=SERIES).join(kinds, on=SERIES)
+    groups = {
+        "discount 0, all series": zero,
+        "discount 0, series with both kinds of day": zero & pl.col("has_both"),
+        "other days of those same series": ~zero & pl.col("has_both"),
+        "series that never have discount 0": ~pl.col("ever_zero"),
+    }
+    return pl.concat(
+        [
+            marked.filter(member).select(
+                days=pl.lit(name),
+                rows=pl.len(),
+                series=pl.struct(SERIES).n_unique(),
+                mean=pl.col("sales").mean(),
+                median=pl.col("sales").median(),
+                p90=pl.col("sales").quantile(0.9, "linear"),
+            )
+            for name, member in groups.items()
+        ]
+    ).collect(engine="streaming")
+
+
+def zero_sales_ratio(rows: pl.LazyFrame) -> float | None:
+    """The median series: its mean on discount-0 days divided by its mean on its other days."""
+    ratios = (
+        rows.filter(FLAGGED_HOURS == 0)
+        .group_by(SERIES)
+        .agg(zero=SALES.filter(IS_ZERO).mean(), other=SALES.filter(~IS_ZERO).mean())
+        .filter(pl.col("other") > 0)
+        .select((pl.col("zero") / pl.col("other")).median())
+    )
+    median: float | None = ratios.collect(engine="streaming").item()
+    return median
