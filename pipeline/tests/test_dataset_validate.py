@@ -1,0 +1,159 @@
+"""Every rule must catch one broken example, and clean data must break none."""
+
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import polars as pl
+import pytest
+from shelfsense_pipeline.dataset.settings import load_settings
+from shelfsense_pipeline.dataset.validate import Finding, validate
+from shelfsense_pipeline.schema import SALES_SCHEMA
+from shelfsense_pipeline.synthetic.generate import Dataset
+
+SETTINGS = load_settings(Path(__file__).parents[2] / "config" / "data.yaml").validation
+DAYS = SETTINGS.periods["train"].days()
+
+type Row = dict[str, Any]
+
+
+@pytest.fixture(scope="session")
+def clean(tiny: Dataset) -> pl.DataFrame:
+    """Two series of one store, for all 90 days, with ordinary discounts."""
+    series = tiny.train.select("store_id", "product_id").unique(maintain_order=True).head(2)
+    assert series["store_id"].n_unique() == 1
+    return tiny.train.join(series, on=["store_id", "product_id"], how="semi").with_columns(
+        discount=pl.lit(1.0)
+    )
+
+
+def errors(frame: pl.DataFrame) -> list[Finding]:
+    return list(validate(frame.lazy(), DAYS, SETTINGS).errors)
+
+
+def with_changed_row(
+    clean: pl.DataFrame, change: Callable[[Row], None]
+) -> tuple[Row, list[Finding]]:
+    """Break the first row that has a sale and a counted out-of-stock hour."""
+    rows = clean.to_dicts()
+    row = next(row for row in rows if row["sale_amount"] > 0 and row["stock_hour6_22_cnt"] > 0)
+    change(row)
+    return row, errors(pl.DataFrame(rows, schema=SALES_SCHEMA))
+
+
+def test_clean_synthetic_data_breaks_no_row_rule(tiny: Dataset) -> None:
+    for split, frame in (("train", tiny.train), ("eval", tiny.eval)):
+        days = SETTINGS.periods["train" if split == "train" else "eval"].days()
+        assert validate(frame.lazy(), days, SETTINGS).errors == []
+
+
+def set_to(name: str, value: object) -> Callable[[Row], None]:
+    return lambda row: row.update({name: value})
+
+
+def set_hour(name: str, value: object, hour: int = 0) -> Callable[[Row], None]:
+    return lambda row: row[name].__setitem__(hour, value)
+
+
+def shorten(name: str) -> Callable[[Row], None]:
+    return lambda row: row.update({name: row[name][:-1]})
+
+
+def negative_sales(row: Row) -> None:
+    row["hours_sale"] = [-0.1] + [0.0] * 23
+    row["sale_amount"] = -0.1
+
+
+SUM = "sale_amount different from the sum of hours_sale"
+COUNT = "stock_hour6_22_cnt different from the flags"
+
+
+@pytest.mark.parametrize(
+    ("change", "rules"),
+    [
+        (set_to("discount", None), ["missing value in discount"]),
+        (set_to("precpt", float("nan")), ["missing value in precpt", "precpt outside 0 to inf"]),
+        (set_to("city_id", None), ["missing value in city_id"]),
+        (set_to("hours_sale", None), ["missing value in hours_sale"]),
+        (set_hour("hours_stock_status", None), ["missing value in hours_stock_status"]),
+        (set_hour("hours_sale", None, 23), ["missing value in hours_sale"]),
+        (shorten("hours_sale"), ["hours_sale without 24 values"]),
+        (shorten("hours_stock_status"), ["hours_stock_status without 24 values"]),
+        (set_hour("hours_stock_status", 2), ["hours_stock_status other than 0 or 1"]),
+        (set_hour("hours_stock_status", -1), ["hours_stock_status other than 0 or 1"]),
+        (set_to("holiday_flag", 2), ["holiday_flag other than 0 or 1"]),
+        (set_to("activity_flag", -1), ["activity_flag other than 0 or 1"]),
+        (negative_sales, ["sale_amount outside 0 to inf", "hours_sale outside 0 to inf"]),
+        (set_to("discount", -0.1), ["discount outside 0 to inf"]),
+        (set_to("precpt", -0.1), ["precpt outside 0 to inf"]),
+        (set_to("avg_temperature", 61.0), ["avg_temperature outside -60 to 60"]),
+        (set_to("avg_humidity", 100.1), ["avg_humidity outside 0 to 100"]),
+        (set_to("avg_wind_level", -1.0), ["avg_wind_level outside 0 to inf"]),
+        (lambda row: row.update(sale_amount=row["sale_amount"] + 0.01), [SUM]),
+        (lambda row: row.update(stock_hour6_22_cnt=row["stock_hour6_22_cnt"] - 1), [COUNT]),
+    ],
+)
+def test_each_broken_row_is_caught(
+    clean: pl.DataFrame, change: Callable[[Row], None], rules: list[str]
+) -> None:
+    row, found = with_changed_row(clean, change)
+
+    key = f"store_id {row['store_id']}, product_id {row['product_id']}, dt {row['dt']}"
+    assert found == [Finding(rule, 1, [key]) for rule in rules]
+
+
+def test_float_rounding_is_not_an_error(clean: pl.DataFrame) -> None:
+    _, found = with_changed_row(
+        clean, lambda row: row.update(sale_amount=row["sale_amount"] + 1e-12)
+    )
+
+    assert found == []
+
+
+@pytest.mark.parametrize("value", ["2024-06-26", "2024-3-28", "yesterday"])
+def test_a_wrong_date_is_caught(clean: pl.DataFrame, value: str) -> None:
+    _, found = with_changed_row(clean, set_to("dt", value))
+
+    assert Finding("dt outside 2024-03-28 to 2024-06-25", 1, found[0].examples) in found
+
+
+def test_every_problem_is_reported_with_at_most_three_examples(clean: pl.DataFrame) -> None:
+    found = errors(clean.with_columns(holiday_flag=pl.lit(2, pl.Int32), avg_humidity=pl.lit(-1.0)))
+
+    assert [(finding.rule, finding.count) for finding in found] == [
+        ("holiday_flag other than 0 or 1", 180),
+        ("avg_humidity outside 0 to 100", 180),
+    ]
+    assert all(len(finding.examples) == 3 for finding in found)
+
+
+def test_a_wrong_schema_is_caught_and_other_rules_still_run(clean: pl.DataFrame) -> None:
+    broken = clean.drop("precpt").with_columns(
+        extra=pl.lit(1), discount=pl.lit("1.0"), holiday_flag=pl.lit(2, pl.Int32)
+    )
+
+    assert [finding.rule for finding in errors(broken)] == [
+        "schema: discount is String, expected Float64",
+        "schema: precpt is missing",
+        "schema: extra is not expected",
+        "holiday_flag other than 0 or 1",
+    ]
+
+
+def test_another_column_order_is_caught(clean: pl.DataFrame) -> None:
+    found = errors(clean.select(reversed(clean.columns)))
+
+    assert found == [Finding("schema: the columns are in another order", 1)]
+
+
+def test_strange_discounts_are_counted_but_are_not_errors(clean: pl.DataFrame) -> None:
+    rows = clean.to_dicts()
+    for row, discount in zip(rows, [0.0, 0.0, 1.2], strict=False):
+        row["discount"] = discount
+    report = validate(pl.DataFrame(rows, schema=SALES_SCHEMA).lazy(), DAYS, SETTINGS)
+
+    assert report.errors == []
+    assert [(finding.rule, finding.count) for finding in report.oddities] == [
+        ("discount equal to 0", 2),
+        ("discount above 1", 1),
+    ]
