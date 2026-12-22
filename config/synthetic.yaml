@@ -59,6 +59,12 @@ promotions:
   activity_share_full_price: 0.2
   activity_share_discounted: 0.8
 
+# Amounts are whole units while the data is built, so sums are exact. They are divided by
+# `units_per_item` at the end. Most amounts are whole steps, here 0.1 of an item.
+quantity:
+  units_per_item: 100
+  units_per_step: 10
+
 demand:
   # Expected daily demand of an average series on the first day. The real scale is normalised.
   daily_mean: 0.95
@@ -77,3 +83,6 @@ demand:
   hour_weights:
     [0.05, 0.03, 0.02, 0.02, 0.05, 0.2, 0.8, 1.4, 1.6, 1.4, 1.3, 1.1,
      0.9, 0.8, 0.8, 0.9, 1.2, 1.5, 1.5, 1.2, 0.9, 0.6, 0.2, 0.0]
+  # Gamma shapes of the random busy days and busy hours. Lower is more erratic.
+  day_shape: 6.0
+  hour_shape: 1.5

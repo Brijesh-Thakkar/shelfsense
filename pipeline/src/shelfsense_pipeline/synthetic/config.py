@@ -72,6 +72,14 @@ class DemandConfig:
     weekday_factors: Sequence[float]
     discount_elasticity: float
     hour_weights: Sequence[float]
+    day_shape: float
+    hour_shape: float
+
+
+@dataclass(frozen=True, slots=True)
+class QuantityConfig:
+    units_per_item: int
+    units_per_step: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,6 +91,7 @@ class SyntheticConfig:
     catalogue: CatalogueConfig
     promotions: PromotionConfig
     demand: DemandConfig
+    quantity: QuantityConfig
 
 
 def load_config(path: Path, size: str) -> SyntheticConfig:
@@ -99,4 +108,5 @@ def load_config(path: Path, size: str) -> SyntheticConfig:
         catalogue=CatalogueConfig(**raw["catalogue"]),
         promotions=PromotionConfig(**raw["promotions"]),
         demand=DemandConfig(**raw["demand"]),
+        quantity=QuantityConfig(**raw["quantity"]),
     )

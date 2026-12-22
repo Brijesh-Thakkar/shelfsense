@@ -6,8 +6,8 @@ import numpy as np
 import polars as pl
 
 from shelfsense_pipeline.schema import HOURS_PER_DAY
-from shelfsense_pipeline.synthetic.config import DemandConfig
-from shelfsense_pipeline.synthetic.types import Floats
+from shelfsense_pipeline.synthetic.config import DemandConfig, QuantityConfig
+from shelfsense_pipeline.synthetic.types import Floats, Ints
 
 
 def draw_levels(series: pl.DataFrame, config: DemandConfig, rng: np.random.Generator) -> Floats:
@@ -48,3 +48,18 @@ def hour_shares(config: DemandConfig) -> Floats:
         raise ValueError("hour_weights needs 24 values, and the last must be 0")
     shares: Floats = weights / weights.sum()
     return shares
+
+
+def draw_demand(
+    expected: Floats,
+    shares: Floats,
+    config: DemandConfig,
+    quantity: QuantityConfig,
+    rng: np.random.Generator,
+) -> Ints:
+    """True demand in units, by series, day and hour. The average is the expected demand."""
+    busy_day = rng.gamma(config.day_shape, 1 / config.day_shape, expected.shape)
+    hourly = (expected * busy_day)[:, :, None] * shares
+    busy_hour = rng.gamma(config.hour_shape, 1 / config.hour_shape, hourly.shape)
+    steps_per_item = quantity.units_per_item / quantity.units_per_step
+    return rng.poisson(hourly * busy_hour * steps_per_item) * quantity.units_per_step

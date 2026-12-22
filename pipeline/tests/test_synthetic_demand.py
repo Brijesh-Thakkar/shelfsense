@@ -7,7 +7,13 @@ import numpy as np
 import polars as pl
 import pytest
 from shelfsense_pipeline.synthetic.config import SyntheticConfig
-from shelfsense_pipeline.synthetic.demand import day_factors, draw_levels, expect_daily, hour_shares
+from shelfsense_pipeline.synthetic.demand import (
+    day_factors,
+    draw_demand,
+    draw_levels,
+    expect_daily,
+    hour_shares,
+)
 
 
 def test_levels_differ_by_product_and_store(tiny_config: SyntheticConfig) -> None:
@@ -59,3 +65,17 @@ def test_hour_shares_add_up_to_one_day(tiny_config: SyntheticConfig) -> None:
 def test_bad_hour_weights_are_rejected(weights: list[float], tiny_config: SyntheticConfig) -> None:
     with pytest.raises(ValueError, match="24 values"):
         hour_shares(replace(tiny_config.demand, hour_weights=weights))
+
+
+def test_drawn_demand_averages_to_what_was_expected(tiny_config: SyntheticConfig) -> None:
+    quantity, shares = tiny_config.quantity, hour_shares(tiny_config.demand)
+    expected = np.full((200, 100), 1.5)
+
+    demand = draw_demand(expected, shares, tiny_config.demand, quantity, np.random.default_rng(0))
+
+    items = demand / quantity.units_per_item
+    assert demand.shape == (200, 100, 24)
+    assert demand.min() == 0
+    assert (demand % quantity.units_per_step == 0).all()
+    assert items.sum(axis=2).mean() == pytest.approx(1.5, rel=0.02)
+    assert items.mean(axis=(0, 1)) == pytest.approx(1.5 * shares, abs=0.01)
