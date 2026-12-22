@@ -69,3 +69,21 @@ def unflagged_hours_with_a_sale(rows: pl.LazyFrame) -> float:
     """Of the hours from 6 to 21 without a flag, the share with sales above 0."""
     sold = count_hours(lambda hour: ~is_out(hour) & (sale(hour) > 0), STOCK_HOURS)
     return measure(rows, sold / count_hours(lambda hour: ~is_out(hour), STOCK_HOURS))
+
+
+def products_per_store(rows: pl.LazyFrame) -> pl.DataFrame:
+    """The number of different products in each store."""
+    products = pl.col("product_id").n_unique().alias("products")
+    return rows.group_by("store_id").agg(products).collect(engine="streaming")
+
+
+def products_per_store_mean(rows: pl.LazyFrame) -> float:
+    return measure(products_per_store(rows).lazy(), pl.col("products").mean())
+
+
+def products_per_store_min(rows: pl.LazyFrame) -> float:
+    return measure(products_per_store(rows).lazy(), pl.col("products").min())
+
+
+def products_per_store_max(rows: pl.LazyFrame) -> float:
+    return measure(products_per_store(rows).lazy(), pl.col("products").max())

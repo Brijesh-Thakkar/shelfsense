@@ -78,3 +78,18 @@ def test_unflagged_hours_with_a_sale(day: DayMaker, table: TableMaker) -> None:
     rows = table(day({5: 1, 6: 1, 7: 0.1, 20: 1}, out=range(14, 22)))
 
     assert facts.unflagged_hours_with_a_sale(rows) == 2 / 8
+
+
+def test_products_per_store_count_each_product_once(day: DayMaker, table: TableMaker) -> None:
+    # Store 1 has products 1, 2 and 3. Store 2 has product 1 only.
+    rows = table(
+        day(),
+        day(dt=DAYS[1]),
+        day(product_id=2),
+        day(product_id=3),
+        day(store_id=2),
+    )
+
+    assert facts.products_per_store_mean(rows) == 2
+    assert facts.products_per_store_min(rows) == 1
+    assert facts.products_per_store_max(rows) == 3
