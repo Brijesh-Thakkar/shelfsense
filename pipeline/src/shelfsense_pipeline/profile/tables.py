@@ -8,6 +8,7 @@ import polars as pl
 from shelfsense_pipeline.dataset.validate import SERIES
 from shelfsense_pipeline.profile.facts import daily_sales_in_steps, hourly_sales_in_steps
 from shelfsense_pipeline.profile.hours import STOCK_HOURS, count_hours, is_out, sale
+from shelfsense_pipeline.profile.tiers import TIERS, TierCuts, tier
 from shelfsense_pipeline.schema import HOURS_PER_DAY
 
 FLAGGED_HOURS: Final[pl.Expr] = pl.col("stock_hour6_22_cnt")
@@ -100,3 +101,30 @@ def smallest_sales(rows: pl.LazyFrame) -> dict[str, float]:
     )
     found = rows.select(daily=SALES.filter(SALES > 0).min(), hourly=hourly)
     return found.collect(engine="streaming").row(0, named=True)
+
+
+def tier_table(
+    rows: pl.LazyFrame, levels: pl.DataFrame, cuts: TierCuts, days: Sequence[str]
+) -> pl.DataFrame:
+    """Each tier on the days that define it. `levels` comes from `series_levels`."""
+    tiers = levels.lazy().with_columns(tier=tier(cuts))
+    by_series = tiers.group_by("tier").agg(
+        series=pl.len(),
+        mean_level=pl.col("level").mean(),
+        used_all_days=pl.col("used_all_days").sum(),
+    )
+    by_day = (
+        rows.filter(pl.col("dt").is_in(days))
+        .join(tiers.select(*SERIES, "tier"), on=SERIES)
+        .group_by("tier")
+        .agg(
+            hours_out=FLAGGED_HOURS.mean() / len(STOCK_HOURS),
+            zero_sales=(SALES == 0).mean(),
+        )
+    )
+    order = pl.LazyFrame({"tier": TIERS})
+    return (
+        order.join(by_series, on="tier", how="left", maintain_order="left")
+        .join(by_day, on="tier", how="left", maintain_order="left")
+        .collect(engine="streaming")
+    )

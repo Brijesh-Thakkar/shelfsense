@@ -5,6 +5,7 @@ from collections.abc import Callable
 import polars as pl
 import pytest
 from shelfsense_pipeline.profile import tables
+from shelfsense_pipeline.profile.tiers import TierCuts, series_levels
 
 type DayMaker = Callable[..., dict[str, object]]
 type TableMaker = Callable[..., pl.LazyFrame]
@@ -69,3 +70,26 @@ def test_sales_steps_and_the_smallest_sales(day: DayMaker, table: TableMaker) ->
     assert found["daily"].to_list() == [pytest.approx(1 / 3), pytest.approx(2 / 3), 1.0]
     assert found["hourly"].to_list() == [2 / 4, 3 / 4, 1.0]
     assert tables.smallest_sales(rows) == {"daily": 0.04, "hourly": 0.04}
+
+
+def test_the_tier_table_uses_only_the_tier_days(day: DayMaker, table: TableMaker) -> None:
+    rows = table(
+        day({8: 1}),
+        day(dt=DAYS[1], out=ALL_DAY),
+        day({8: 5}, product_id=2),
+        day({8: 3}, product_id=3, out=[10]),
+        # Outside the tier days, so it must change nothing.
+        day(dt=DAYS[2], out=ALL_DAY),
+    )
+    levels = series_levels(rows, DAYS[:2], decimals=6)
+
+    found = tables.tier_table(rows, levels, TierCuts(1, 2, low_max=1, medium_max=3), DAYS[:2])
+
+    assert found.columns == [
+        "tier", "series", "mean_level", "used_all_days", "hours_out", "zero_sales",
+    ]  # fmt: skip
+    assert found.rows() == [
+        ("low", 1, 1.0, 0, 0.5, 0.5),
+        ("medium", 1, 3.0, 1, 1 / 16, 0.0),
+        ("high", 1, 5.0, 0, 0.0, 0.0),
+    ]
