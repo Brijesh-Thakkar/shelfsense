@@ -245,6 +245,77 @@ Thirds of the series by average daily sales on fully in-stock days, from days 1 
 
 Price cuts are common and last for days, so expected demand must know the price. The bands hold different products, so this table does not show what a cut causes. Rows with discount 0 sell 20.13 a day on average against 0.83 at full price. They are not ordinary rows with a missing price, so the flag that marks them matters.
 
+## Discount 0 rows
+
+A price of 0 is not possible, so these rows need care. This section only reports on them: how they are cleaned has not changed.
+
+| Rows with discount 0 | Value |
+| --- | ---: |
+| Rows | 16,039 |
+| Series | 239 |
+| Products | 8 |
+| Stores | 230 |
+| First-level categories | 4 |
+| Share of all rows | 0.36% |
+| Share of all sales | 5.17% |
+
+**Are the products different, or the days?** Daily sales on fully in-stock days. The two middle lines hold the same series, those with both kinds of in-stock day.
+
+| In-stock days | Days | Series | Mean | Median | 90th percentile |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| discount 0, all series | 3,537 | 232 | 20.13 | 20.90 | 28.50 |
+| discount 0, series with both kinds of day | 112 | 53 | 1.69 | 1.58 | 2.84 |
+| other days of those same series | 3,518 | 53 | 0.61 | 0.20 | 2.00 |
+| series that never have discount 0 | 2,500,650 | 49,675 | 0.95 | 0.67 | 1.90 |
+
+In the median series of the middle lines, the mean on discount-0 days is 2.7 times the mean on its other days.
+
+**How long does it last?** A run is a row of consecutive discount-0 days of one series.
+
+| Runs | Value |
+| --- | ---: |
+| Number of runs | 433 |
+| Runs of a single day | 31.6% |
+| Mean length in days | 37.0 |
+| Median length in days | 20.0 |
+| 90th percentile in days | 90.0 |
+| Longest in days | 90 |
+| Runs that touch the first or last day, so may be longer | 231 |
+| Runs that fill the whole period | 114 |
+
+**Do stores share it?** For each product and day with at least one discount 0, the share of the stores selling that product that show 0. 0 product-days had one store only, and are left out of the shares.
+
+| Product-days with a discount 0 | Value |
+| --- | ---: |
+| Number of product-days | 207 |
+| Mean share of stores | 87.3% |
+| Median share of stores | 100.0% |
+| Every store shows 0 | 64.3% |
+| At least 50% of stores show 0 | 87.0% |
+| Exactly one store shows 0 | 5.3% |
+
+**Activity and stockouts**, in hours 6 to 21.
+
+| Rows | activity_flag 1 | Days with a stockout | Hours out |
+| --- | ---: | ---: | ---: |
+| discount 0 | 0.8% | 77.9% | 32.6% |
+| all other rows | 38.0% | 44.1% | 19.8% |
+
+**What the numbers support**
+
+- Mostly the products are different. Only 8 products are involved, and 3,425 of the 3,537 in-stock discount-0 days belong to series with no other in-stock day to compare.
+- The days differ too, in the 53 series that can be compared, but this rests on 112 discount-0 days against 3,518 others.
+- The value is usually shared by most stores that sell the product, and often lasts for weeks. That fits something set for a product as a whole better than scattered typing mistakes.
+- `activity_flag` is almost never 1 on these rows, so they do not look like the other promotions in the data.
+
+**What they cannot show**
+
+- Why the discount is 0. The files do not say, and several causes fit.
+- When the value was recorded. The files hold no such time. A value filled in later from the head office would also be shared by all stores.
+- That discount 0 raises sales. The products, the dates and the demand trend differ.
+
+**Known in advance? The evidence does not support treating discount 0 as known in advance.** Shared, long runs are consistent with a plan, but they do not prove one, and nothing here shows that the value existed before the sale. The PRD assumes that discounts are planned. If this value was recorded after the sale, using it for a future day would leak the future. Its value on days up to `as_of` is safe only if it was recorded by then, which the files cannot confirm either.
+
 ## Where the synthetic data differs most
 
 | Measure | Real | Synthetic |
