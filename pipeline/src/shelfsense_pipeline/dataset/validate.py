@@ -1,13 +1,13 @@
 """Find every problem in one file, each with a count and a few example keys."""
 
 from collections.abc import Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from typing import Final
 
 import polars as pl
 
 from shelfsense_pipeline.dataset.rules import ODDITY_RULES, error_rules
-from shelfsense_pipeline.dataset.settings import ValidationSettings
+from shelfsense_pipeline.dataset.settings import Counts, ValidationSettings
 from shelfsense_pipeline.schema import SALES_SCHEMA
 
 SERIES: Final = ("store_id", "product_id")
@@ -96,7 +96,26 @@ def check_series(
         yield Finding("missing day", missing, describe_keys(examples.collect(engine="streaming")))
 
 
-def validate(rows: pl.LazyFrame, days: Sequence[str], settings: ValidationSettings) -> Report:
+def check_totals(
+    rows: pl.LazyFrame, series: pl.DataFrame, expected_rows: int, counts: Counts
+) -> Iterator[Finding]:
+    """The file as a whole must have the expected size."""
+    totals = rows.select(rows=pl.len(), cities=pl.col("city_id").drop_nulls().n_unique())
+    found = {
+        **totals.collect(engine="streaming").to_dicts()[0],
+        "series": series.height,
+        "stores": series["store_id"].drop_nulls().n_unique(),
+        "products": series["product_id"].drop_nulls().n_unique(),
+    }
+    for name, expected in {"rows": expected_rows, **asdict(counts)}.items():
+        if found[name] != expected:
+            difference = abs(found[name] - expected)
+            yield Finding(f"number of {name} is {found[name]}, expected {expected}", difference)
+
+
+def validate(
+    rows: pl.LazyFrame, expected_rows: int, days: Sequence[str], settings: ValidationSettings
+) -> Report:
     schema = rows.collect_schema()
     usable = {name for name, dtype in SALES_SCHEMA.items() if schema.get(name) == dtype}
     limit = settings.max_examples
@@ -104,8 +123,10 @@ def validate(rows: pl.LazyFrame, days: Sequence[str], settings: ValidationSettin
         *check_schema(schema),
         *check_rows(rows, error_rules(settings, days), usable, limit),
     ]
-    if usable.issuperset(KEY):
-        errors += check_series(rows, count_days(rows, days), days, limit)
+    if usable.issuperset({*KEY, "city_id"}):
+        series = count_days(rows, days)
+        errors += check_series(rows, series, days, limit)
+        errors += check_totals(rows, series, expected_rows, settings.counts)
     return Report(
         errors=errors,
         oddities=list(check_rows(rows, ODDITY_RULES, usable, limit)),

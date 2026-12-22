@@ -1,17 +1,22 @@
 """Every rule must catch one broken example, and clean data must break none."""
 
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import polars as pl
 import pytest
-from shelfsense_pipeline.dataset.settings import load_settings
+from shelfsense_pipeline.dataset.manifest import SPLITS, Split
+from shelfsense_pipeline.dataset.settings import Counts, load_settings
 from shelfsense_pipeline.dataset.validate import Finding, validate
 from shelfsense_pipeline.schema import SALES_SCHEMA
 from shelfsense_pipeline.synthetic.generate import Dataset
 
-SETTINGS = load_settings(Path(__file__).parents[2] / "config" / "data.yaml").validation
+REAL = load_settings(Path(__file__).parents[2] / "config" / "data.yaml").validation
+# The `clean` fixture below: two series of one store.
+SETTINGS = replace(REAL, counts=Counts(series=2, cities=1, stores=1, products=2))
+ROWS = 180
 DAYS = SETTINGS.periods["train"].days()
 
 type Row = dict[str, Any]
@@ -27,8 +32,10 @@ def clean(tiny: Dataset) -> pl.DataFrame:
     )
 
 
-def errors(frame: pl.DataFrame) -> list[Finding]:
-    return list(validate(frame.lazy(), DAYS, SETTINGS).errors)
+def errors(frame: pl.DataFrame, rows: int | None = None) -> list[Finding]:
+    """Expect the rows that are there, unless a test is about the number of rows."""
+    expected = frame.height if rows is None else rows
+    return list(validate(frame.lazy(), expected, DAYS, SETTINGS).errors)
 
 
 def with_changed_row(
@@ -46,10 +53,47 @@ def key_of(frame: pl.DataFrame, index: int) -> str:
     return f"store_id {row['store_id']}, product_id {row['product_id']}, dt {row['dt']}"
 
 
-def test_clean_synthetic_data_breaks_no_rule(tiny: Dataset) -> None:
-    for split, frame in (("train", tiny.train), ("eval", tiny.eval)):
-        days = SETTINGS.periods["train" if split == "train" else "eval"].days()
-        assert validate(frame.lazy(), days, SETTINGS).errors == []
+@pytest.mark.parametrize("split", SPLITS)
+def test_clean_synthetic_data_breaks_only_the_totals_of_the_real_files(
+    tiny: Dataset, split: Split
+) -> None:
+    frame = tiny.train if split == "train" else tiny.eval
+    days = REAL.periods[split].days()
+
+    found = validate(frame.lazy(), 4_500_000, days, REAL).errors
+
+    assert [finding.rule.split(" is ")[0] for finding in found] == [
+        "number of rows",
+        "number of series",
+        "number of cities",
+        "number of stores",
+        "number of products",
+    ]
+
+
+def test_wrong_totals_are_caught(clean: pl.DataFrame) -> None:
+    """Move the second series to another store and city, under the product of the first."""
+    second = pl.int_range(pl.len()) >= 90
+    moved = clean.with_columns(
+        city_id=pl.when(second).then(99).otherwise("city_id"),
+        store_id=pl.when(second).then(99).otherwise("store_id"),
+        product_id=pl.col("product_id").first(),
+    )
+
+    assert errors(moved, ROWS + 5) == [
+        Finding("number of rows is 180, expected 185", 5),
+        Finding("number of cities is 2, expected 1", 1),
+        Finding("number of stores is 2, expected 1", 1),
+        Finding("number of products is 1, expected 2", 1),
+    ]
+
+
+def test_a_series_that_is_gone_is_caught(clean: pl.DataFrame) -> None:
+    assert errors(clean.head(90), ROWS) == [
+        Finding("number of rows is 90, expected 180", 90),
+        Finding("number of series is 1, expected 2", 1),
+        Finding("number of products is 1, expected 2", 1),
+    ]
 
 
 def set_to(name: str, value: object) -> Callable[[Row], None]:
@@ -179,7 +223,7 @@ def test_strange_discounts_are_counted_but_are_not_errors(clean: pl.DataFrame) -
     rows = clean.to_dicts()
     for row, discount in zip(rows, [0.0, 0.0, 1.2], strict=False):
         row["discount"] = discount
-    report = validate(pl.DataFrame(rows, schema=SALES_SCHEMA).lazy(), DAYS, SETTINGS)
+    report = validate(pl.DataFrame(rows, schema=SALES_SCHEMA).lazy(), ROWS, DAYS, SETTINGS)
 
     assert report.errors == []
     assert [(finding.rule, finding.count) for finding in report.oddities] == [
