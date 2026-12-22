@@ -2,7 +2,7 @@
 
 import numpy as np
 from shelfsense_pipeline.synthetic.config import SyntheticConfig
-from shelfsense_pipeline.synthetic.promotions import draw_discounts, record_discounts
+from shelfsense_pipeline.synthetic.promotions import draw_activity, draw_discounts, record_discounts
 
 
 def test_real_discounts_are_valid_and_last_a_whole_block(tiny_config: SyntheticConfig) -> None:
@@ -24,3 +24,12 @@ def test_a_few_recorded_discounts_are_invalid(tiny_config: SyntheticConfig) -> N
     assert 0 < (recorded == 0).mean() < 0.01
     assert 0 < (recorded > 1).mean() < 0.01
     assert (recorded == real).mean() > 0.98
+
+
+def test_activity_is_likelier_with_a_discount(tiny_config: SyntheticConfig) -> None:
+    discounts = np.repeat([[1.0], [0.7]], 2000, axis=1)
+
+    activity = draw_activity(discounts, tiny_config.promotions, np.random.default_rng(0))
+
+    assert set(np.unique(activity)) == {0, 1}
+    assert activity[1].mean() > activity[0].mean() > 0

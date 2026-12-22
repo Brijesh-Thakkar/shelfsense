@@ -58,6 +58,8 @@ class PromotionConfig:
     zero_share: float
     above_one_share: float
     highest_mistake: float
+    activity_share_full_price: float
+    activity_share_discounted: float
 
 
 @dataclass(frozen=True, slots=True)

@@ -3,7 +3,7 @@
 import numpy as np
 
 from shelfsense_pipeline.synthetic.config import PromotionConfig
-from shelfsense_pipeline.synthetic.types import Floats
+from shelfsense_pipeline.synthetic.types import Floats, Ints
 
 
 def draw_discounts(
@@ -25,3 +25,11 @@ def record_discounts(
     is_zero = luck < config.zero_share
     is_high = ~is_zero & (luck < config.zero_share + config.above_one_share)
     return np.select([is_zero, is_high], [0.0, too_high], discounts)
+
+
+def draw_activity(discounts: Floats, config: PromotionConfig, rng: np.random.Generator) -> Ints:
+    """1 on days with promotional activity, which is likelier when the price is cut."""
+    share = np.where(
+        discounts < 1.0, config.activity_share_discounted, config.activity_share_full_price
+    )
+    return (rng.random(discounts.shape) < share).astype(np.int64)
