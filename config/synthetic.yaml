@@ -8,3 +8,9 @@ seed: 20240328
 sizes:
   tiny: { cities: 2, stores: 4, products: 12, min_products: 3, max_products: 9 }
   small: { cities: 4, stores: 20, products: 60, min_products: 5, max_products: 50 }
+
+# The real `train` and `eval` periods.
+calendar:
+  first_day: 2024-03-28
+  train_days: 90
+  eval_days: 7

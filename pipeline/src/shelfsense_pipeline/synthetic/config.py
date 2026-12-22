@@ -1,6 +1,7 @@
 """Typed settings, read from `config/synthetic.yaml`."""
 
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 import yaml
@@ -16,9 +17,17 @@ class SizeConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class CalendarConfig:
+    first_day: date
+    train_days: int
+    eval_days: int
+
+
+@dataclass(frozen=True, slots=True)
 class SyntheticConfig:
     seed: int
     size: SizeConfig
+    calendar: CalendarConfig
 
 
 def load_config(path: Path, size: str) -> SyntheticConfig:
@@ -30,4 +39,5 @@ def load_config(path: Path, size: str) -> SyntheticConfig:
     return SyntheticConfig(
         seed=raw["seed"],
         size=SizeConfig(**sizes[size]),
+        calendar=CalendarConfig(**raw["calendar"]),
     )
