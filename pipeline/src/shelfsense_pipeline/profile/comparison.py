@@ -19,12 +19,16 @@ class Difference(NamedTuple):
 
     @property
     def size(self) -> float:
-        """How many times larger one is than the other, as a logarithm, so both ways count alike."""
+        """How many times larger one is than the other, as a logarithm, so both ways count alike.
+
+        Rounded, because float sums can differ in their last digits from run to run, and that must
+        never change the order of two lines.
+        """
         if self.real == self.synthetic:
             return 0
         if min(self.real, self.synthetic) <= 0:
             return inf
-        return abs(log(self.synthetic / self.real))
+        return round(abs(log(self.synthetic / self.real)), 6)
 
 
 def comparable_measures(rows: pl.LazyFrame, tolerance: float) -> dict[str, float]:
