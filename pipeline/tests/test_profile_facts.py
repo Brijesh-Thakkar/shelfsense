@@ -135,3 +135,9 @@ def test_non_working_days(day: DayMaker, table: TableMaker) -> None:
     rows = table(day(), day(holiday_flag=0), day(holiday_flag=0), day(holiday_flag=0))
 
     assert facts.non_working_days(rows) == 1 / 4
+
+
+def test_zero_discounts(day: DayMaker, table: TableMaker) -> None:
+    rows = table(day(), day(discount=0), day(discount=0.01), day(discount=1.2))
+
+    assert facts.zero_discounts(rows) == 1 / 4

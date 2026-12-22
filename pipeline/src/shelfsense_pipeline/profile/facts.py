@@ -125,3 +125,8 @@ def average_daily_sales(rows: pl.LazyFrame, week: Sequence[str]) -> float:
 def non_working_days(rows: pl.LazyFrame) -> float:
     """Share of rows with holiday_flag 1, which marks weekends as well as holidays."""
     return measure(rows, (pl.col("holiday_flag") == 1).mean())
+
+
+def zero_discounts(rows: pl.LazyFrame) -> float:
+    """Share of rows with a discount of exactly 0, which is not a possible price."""
+    return measure(rows, (pl.col("discount") == 0).mean())
