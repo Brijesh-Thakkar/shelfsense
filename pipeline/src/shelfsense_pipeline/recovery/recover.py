@@ -25,7 +25,7 @@ def weigh(history: History, settings: RecoverySettings, last_hour_exposure: floa
     sales, share = measure_exposure(
         history, pattern.by_group, groups.of_day, last_hour_exposure, settings
     )
-    return Evidence(history, sales, share)
+    return Evidence(history, pattern.by_group, groups.of_day, sales, share)
 
 
 def recover(

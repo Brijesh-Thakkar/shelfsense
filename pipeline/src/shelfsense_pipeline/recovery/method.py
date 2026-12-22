@@ -8,7 +8,7 @@ import numpy as np
 import polars as pl
 
 from shelfsense_pipeline.features.panel import KEY
-from shelfsense_pipeline.recovery.history import TOTAL_SALES, Floats, History
+from shelfsense_pipeline.recovery.history import TOTAL_SALES, Floats, History, Ints
 from shelfsense_pipeline.recovery.settings import RecoverySettings
 
 # One row per series and day. The last three columns are null for a method that has none.
@@ -31,9 +31,14 @@ RECOVERED: Final = pl.Schema(
 
 @dataclass(frozen=True, slots=True)
 class Evidence:
-    """The known days, with S and P of each. All arrays follow the lines of `history`."""
+    """The known days, with S and P of each. All arrays follow the lines of `history`.
+
+    `shares` is the hourly pattern, one line per group, and `group` is the group of each day.
+    """
 
     history: History
+    shares: Floats
+    group: Ints
     observed_sales: Floats
     observed_share: Floats
 

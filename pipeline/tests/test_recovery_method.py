@@ -27,6 +27,8 @@ def evidence(day: DayMaker, table: TableMaker) -> Evidence:
     rows = table(*(day({9: 2}, dt=f"2024-03-{number}") for number in (28, 29, 30)))
     return Evidence(
         read_history(rows, date(2024, 3, 30)),
+        shares=np.full((1, 24), 1 / 24),
+        group=np.zeros(3, dtype=np.int64),
         observed_sales=np.array([2.0, 2.0, 0.0]),
         observed_share=np.array([1.0, 0.5, 0.0]),
     )

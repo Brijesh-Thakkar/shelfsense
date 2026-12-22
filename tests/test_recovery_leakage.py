@@ -67,7 +67,7 @@ def test_an_hourly_pattern_learned_from_all_days_is_caught(rows: pl.DataFrame) -
         lines = lines[np.isin(all_groups.categories, groups.categories)].reshape(-1, 24)
         exposure = SETTINGS.exposure_of("r1")
         found = measure_exposure(known, lines, groups.of_day, exposure, SETTINGS)
-        evidence = Evidence(known, *found)
+        evidence = Evidence(known, lines, groups.of_day, *found)
         return to_table(evidence, METHODS["r1"](evidence, SETTINGS))
 
     leaks = find_leaks(subject, rows, AS_OF_DATES, seed=SEED)

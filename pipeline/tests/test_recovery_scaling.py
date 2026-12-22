@@ -53,7 +53,13 @@ def run(day: DayMaker, table: TableMaker) -> Run:
         ]
         last = FIRST_DAY + timedelta(days=max(map(len, series)) - 1)
         flat = np.array([values for days in series for values in days], dtype=np.float64)
-        evidence = Evidence(read_history(table(*rows), last), flat[:, 1], flat[:, 2])
+        evidence = Evidence(
+            read_history(table(*rows), last),
+            shares=np.full((1, 24), 1 / 24),
+            group=np.zeros(len(flat), dtype=np.int64),
+            observed_sales=flat[:, 1],
+            observed_share=flat[:, 2],
+        )
         found = to_table(evidence, scale_up(evidence, SETTINGS))
         return found["recovered"].to_list(), found["basis"].to_list()
 
