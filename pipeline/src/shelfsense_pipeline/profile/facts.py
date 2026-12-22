@@ -14,7 +14,7 @@ from shelfsense_pipeline.profile.hours import (
     measure,
     sale,
 )
-from shelfsense_pipeline.schema import SALES_SCHEMA
+from shelfsense_pipeline.schema import HOURS_PER_DAY, SALES_SCHEMA
 
 
 def missing_values(rows: pl.LazyFrame) -> float:
@@ -99,3 +99,12 @@ def daily_sales_in_steps(rows: pl.LazyFrame, step: float, tolerance: float) -> f
     """Of the daily sales above 0, the share that is a multiple of the step."""
     amount = pl.col("sale_amount")
     return measure(rows, is_multiple(amount, step, tolerance).filter(amount > 0).mean())
+
+
+def hourly_sales_in_steps(rows: pl.LazyFrame, step: float, tolerance: float) -> float:
+    """Of the hourly sales above 0, at any hour, the share that is a multiple of the step."""
+    hours = range(HOURS_PER_DAY)
+    whole = count_hours(
+        lambda hour: (sale(hour) > 0) & is_multiple(sale(hour), step, tolerance), hours
+    )
+    return measure(rows, whole / count_hours(lambda hour: sale(hour) > 0, hours))
