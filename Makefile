@@ -8,19 +8,21 @@ export WRANGLER_LOG_PATH := $(CURDIR)/.cache/wrangler/logs
 export WRANGLER_REGISTRY_PATH := $(CURDIR)/.cache/wrangler/registry
 export CLOUDFLARE_CF_FETCH_ENABLED := false
 
-.PHONY: check check-python check-node fix test
+.PHONY: check check-python check-node lint-python fix test
 
 # Every local check. Stops at the first failure. `make -j4 check` runs independent parts together.
 check: check-python check-node
 
-check-python:
+check-python: lint-python
 	uv lock --check
-	$(RUN) ruff check
-	$(RUN) ruff format --check
 	$(RUN) mypy
 	$(RUN) pytest
 
-.PHONY: lint-node root-types root-test web-types web-test web-build \
+lint-python:
+	$(RUN) ruff check
+	$(RUN) ruff format --check
+
+.PHONY: lint-node lint-node-fast root-types root-test web-types web-test web-build \
 	edge-types edge-test edge-build
 check-node: lint-node root-types root-test web-types web-test web-build \
 	edge-types edge-test edge-build
@@ -35,6 +37,10 @@ $(WORKER_TYPES): edge/wrangler.jsonc $(NODE_DEPS)
 
 lint-node: $(NODE_DEPS) $(WORKER_TYPES)
 	npm run lint
+
+# For the pre-commit hook: rechecks only files whose content changed. `make check` rechecks all.
+lint-node-fast: $(NODE_DEPS) $(WORKER_TYPES)
+	npm run lint -- --cache --cache-strategy content --cache-location .cache/eslint/
 
 root-types: $(NODE_DEPS)
 	npm run types
