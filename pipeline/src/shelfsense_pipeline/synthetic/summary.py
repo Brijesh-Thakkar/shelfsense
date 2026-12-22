@@ -2,7 +2,8 @@
 
 import polars as pl
 
-from shelfsense_pipeline.schema import COUNTED_HOURS, OUT_OF_STOCK
+from shelfsense_pipeline.schema import COUNTED_HOURS, HOURS_PER_DAY, OUT_OF_STOCK
+from shelfsense_pipeline.synthetic.generate import Dataset
 
 
 def summarise(sales: pl.DataFrame) -> dict[str, float]:
@@ -34,3 +35,23 @@ def summarise(sales: pl.DataFrame) -> dict[str, float]:
         )
     )
     return by_day.row(0, named=True) | by_hour.row(0, named=True)
+
+
+def example_day(dataset: Dataset) -> pl.DataFrame:
+    """The 24 hours of the partly out-of-stock training day that lost the most demand."""
+    counted = COUNTED_HOURS.stop - COUNTED_HOURS.start
+    keys = ["store_id", "product_id", "dt"]
+    return (
+        dataset.train.filter(pl.col("stock_hour6_22_cnt").is_between(1, counted - 1))
+        .join(dataset.true_demand, on=keys)
+        .sort(pl.col("demand_amount") - pl.col("sale_amount"), descending=True)
+        .head(1)
+        .select(
+            *keys,
+            pl.lit(list(range(HOURS_PER_DAY))).alias("hour"),
+            pl.col("hours_demand").alias("true_demand"),
+            pl.col("hours_sale").alias("sale"),
+            pl.col("hours_stock_status").alias("out_of_stock"),
+        )
+        .explode("hour", "true_demand", "sale", "out_of_stock")
+    )

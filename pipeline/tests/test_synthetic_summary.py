@@ -2,7 +2,8 @@
 
 import polars as pl
 import pytest
-from shelfsense_pipeline.synthetic.summary import summarise
+from shelfsense_pipeline.synthetic.generate import Dataset
+from shelfsense_pipeline.synthetic.summary import example_day, summarise
 
 
 def test_shares_are_counted_over_the_sixteen_hours() -> None:
@@ -26,3 +27,12 @@ def test_shares_are_counted_over_the_sixteen_hours() -> None:
             "other_hours_with_a_sale": 1,
         }
     )
+
+
+def test_the_example_day_shows_lost_demand(tiny: Dataset) -> None:
+    day = example_day(tiny)
+
+    assert day.select("store_id", "product_id", "dt").unique().height == 1
+    assert day["hour"].to_list() == list(range(24))
+    assert 0 < day["out_of_stock"].sum() < 24
+    assert day["true_demand"].sum() > day["sale"].sum()
