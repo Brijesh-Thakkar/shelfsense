@@ -1,0 +1,10 @@
+# Settings for the features, and the list of all features. See docs/decisions/0007 to 0009.
+
+# From PRD section 5, FC-3. More features than this is an error.
+max_features: 60
+# Forecasts are made for 1 to this many days after as_of.
+max_horizon: 7
+
+# Every feature by family, each with one line that says what it is. The builder fails when this list
+# and the features it made differ. Only features of the `plan` family may depend on the plan.
+features:
