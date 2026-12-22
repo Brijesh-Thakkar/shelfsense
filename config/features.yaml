@@ -64,3 +64,6 @@ features:
     plan_discount_change: Planned discount minus the average valid discount of the last 7 days.
     plan_activity: 1 when an activity is planned on the target day, else 0.
     plan_non_working_day: 1 when the target day is a weekend or a public holiday, else 0.
+  calendar:
+    target_weekday: Weekday of the target day, from 0 for Monday to 6 for Sunday.
+    horizon: Days from as_of to the target day, 1 to 7.

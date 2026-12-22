@@ -169,3 +169,10 @@ def test_only_the_change_needs_a_full_window() -> None:
     found = run(families.plan, make_view(demand=np.ones((1, 6))), [0], [1])
 
     assert missing(found) == {"plan_discount_change"}
+
+
+def test_calendar() -> None:
+    found = run(families.calendar, make_view(demand=[[1.0]]), [0, 0, 0], [1, 6, 7])
+
+    assert AS_OF.weekday() == 0
+    assert found == {"target_weekday": [1, 6, 0], "horizon": [1, 6, 7]}

@@ -120,3 +120,10 @@ def plan(view: View, ask: Ask, settings: FeatureSettings) -> Features:
         "plan_activity": view.plan("activity_flag")[target],
         "plan_non_working_day": view.plan("non_working_day")[target],
     }
+
+
+def calendar(view: View, ask: Ask, _: FeatureSettings) -> Features:
+    return {
+        "target_weekday": (view.as_of.weekday() + ask.horizon) % 7,
+        "horizon": ask.horizon,
+    }
