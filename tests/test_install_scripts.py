@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 SCRIPTS = Path(__file__).parents[1] / "scripts"
-TOOLS = ["gitleaks"]
+TOOLS = ["gitleaks", "trivy"]
 PLATFORMS = [
     ("Linux", "x86_64"),
     ("Linux", "aarch64"),
