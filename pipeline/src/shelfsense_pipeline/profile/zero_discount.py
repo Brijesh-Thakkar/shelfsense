@@ -1,5 +1,7 @@
 """A closer look at the rows with discount 0, which is not a possible price. A report only."""
 
+from collections.abc import Sequence
+from datetime import date
 from typing import Final
 
 import polars as pl
@@ -64,3 +66,38 @@ def zero_sales_ratio(rows: pl.LazyFrame) -> float | None:
     )
     median: float | None = ratios.collect(engine="streaming").item()
     return median
+
+
+def zero_runs(rows: pl.LazyFrame) -> pl.DataFrame:
+    """One line per run of consecutive discount-0 days of a series, with its length."""
+    day = pl.col("dt").str.to_date()
+    # Within a run, the day and the position rise together, so their difference stays the same.
+    return (
+        rows.filter(IS_ZERO)
+        .select(*SERIES, day=day)
+        .sort(*SERIES, "day")
+        .with_columns(position=pl.int_range(pl.len()).over(SERIES))
+        .with_columns(run=pl.col("day").dt.epoch("d") - pl.col("position"))
+        .group_by(*SERIES, "run")
+        .agg(first=pl.col("day").min(), days=pl.len())
+        .sort(*SERIES, "first")
+        .drop("run")
+        .collect(engine="streaming")
+    )
+
+
+def summarise_runs(runs: pl.DataFrame, period: Sequence[str]) -> dict[str, float]:
+    """Runs that touch the first or last day may be longer than we can see."""
+    days, start = pl.col("days"), pl.col("first")
+    end = start + pl.duration(days=days - 1)
+    first, last = date.fromisoformat(period[0]), date.fromisoformat(period[-1])
+    return runs.select(
+        runs=pl.len(),
+        one_day=(days == 1).mean(),
+        mean=days.mean(),
+        median=days.median(),
+        p90=days.quantile(0.9, "linear"),
+        longest=days.max(),
+        at_an_edge=((start == first) | (end == last)).sum(),
+        whole_period=(days == len(period)).sum(),
+    ).row(0, named=True)

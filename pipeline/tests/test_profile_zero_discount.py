@@ -1,6 +1,7 @@
 """The rows with discount 0, on tables whose answer is worked out by hand."""
 
 from collections.abc import Callable
+from datetime import date
 
 import polars as pl
 import pytest
@@ -55,3 +56,30 @@ def test_discount_0_days_are_compared_with_the_same_series(
         ("series that never have discount 0", 1, 1, 1.0, 1.0, 1.0),
     ]
     assert zero.zero_sales_ratio(rows) == 3
+
+
+def test_a_run_ends_when_a_day_is_missed(day: DayMaker, table: TableMaker) -> None:
+    # Product 1: days 0, 1 and 2, then day 4. Product 2: day 5. The order is mixed on purpose.
+    rows = table(
+        *(day(discount=0, dt=DAYS[index]) for index in (4, 2, 0, 1)),
+        day(dt=DAYS[3]),
+        day(discount=0, dt=DAYS[5], product_id=2),
+    )
+
+    runs = zero.zero_runs(rows)
+
+    assert runs.select("product_id", "first", "days").rows() == [
+        (1, date(2024, 3, 26), 3),
+        (1, date(2024, 3, 30), 1),
+        (2, date(2024, 3, 31), 1),
+    ]
+    assert zero.summarise_runs(runs, DAYS) == {
+        "runs": 3,
+        "one_day": pytest.approx(2 / 3),
+        "mean": pytest.approx(5 / 3),
+        "median": 1.0,
+        "p90": pytest.approx(2.6),
+        "longest": 3,
+        "at_an_edge": 2,
+        "whole_period": 0,
+    }
