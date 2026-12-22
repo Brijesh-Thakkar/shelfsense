@@ -14,6 +14,7 @@ from leakage_kit import (
     SCRAMBLED,
     WEATHER_SCRAMBLED,
     ZERO_ON_TARGET,
+    Subject,
     Tables,
     find_leaks,
 )
@@ -133,6 +134,26 @@ def test_a_feature_that_uses_the_plan_after_the_target_day_is_caught(rows: pl.Da
     leaks = find_leaks(subject, rows, AS_OF_DATES, plan_outputs={"leaky"}, seed=SEED)
 
     assert {leak.check for leak in leaks} == {PLAN_AFTER_TARGET}
+
+
+def demand_up_to_as_of(tables: Tables, requests: pl.DataFrame, level: pl.Expr) -> pl.DataFrame:
+    """The shape that recovered demand will have: one row per known day, without a horizon."""
+    known = tables.history.with_columns(demand=pl.col("sale_amount") - level)
+    return known.filter(row_day <= requests["as_of"][0]).select(*SERIES, "dt", "demand")
+
+
+@pytest.mark.parametrize(
+    ("level", "caught_by"),
+    [(pl.lit(0.0), set()), (pl.col("sale_amount").mean(), {SCRAMBLED, DELETED})],
+)
+def test_the_kit_accepts_a_table_per_day(
+    rows: pl.DataFrame, level: pl.Expr, caught_by: set[str]
+) -> None:
+    subject: Subject = lambda tables, requests: demand_up_to_as_of(tables, requests, level)  # noqa: E731
+
+    leaks = find_leaks(subject, rows, AS_OF_DATES, seed=SEED)
+
+    assert {leak.check for leak in leaks} == caught_by
 
 
 def test_the_kit_refuses_a_date_it_cannot_fully_check(rows: pl.DataFrame) -> None:
