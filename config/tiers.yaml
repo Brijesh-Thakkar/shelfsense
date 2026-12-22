@@ -1,0 +1,7 @@
+# Demand tiers, written once by `make tiers`. Do not edit or rebuild them after seeing a result.
+# A series is low up to `low_max` average daily sales, medium up to `medium_max`, and high above it.
+# Averages use fully in-stock days within these days only, which end before every validation fold.
+first_day: 1
+last_day: 62
+low_max: 0.515
+medium_max: 0.895349
