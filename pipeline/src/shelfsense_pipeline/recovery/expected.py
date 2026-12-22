@@ -137,19 +137,24 @@ def expect(
 
     rows: list[Floats] = []
     lines: list[Ints] = []
-    next_day = settings.first_training_day - 1
 
-    for block in make_blocks(source.panel.history.days, settings):
-        for day in range(next_day, block.start):
-            rows.append(source.of(day, sample))
-            lines.append(source.places(day, sample))
-        next_day = block.start
+    def teach(day: int, found: Floats) -> None:
+        rows.append(found)
+        lines.append(source.places(day, sample))
+
+    blocks = make_blocks(source.panel.history.days, settings)
+    if blocks:
+        for day in range(settings.first_training_day - 1, blocks[0].start):
+            teach(day, source.of(day, sample))
+    for block in blocks:
         taught = np.concatenate(lines)
         model = train(
             np.concatenate(rows), seen.demand[taught], seen.weight[taught], source.names, settings
         )
         for day in range(block.start, block.end):
-            predicted = source.places(day, everyone)
-            mean[predicted] = np.asarray(model.predict(source.of(day, everyone)))
+            predicted, found = source.places(day, everyone), source.of(day, everyone)
+            mean[predicted] = np.asarray(model.predict(found))
             from_model[predicted] = True
+            # Only the models of later blocks learn from this day.
+            teach(day, found[sample])
     return Expected(np.maximum(mean, settings.smallest), from_model)

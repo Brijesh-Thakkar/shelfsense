@@ -20,7 +20,7 @@ from shelfsense_pipeline.recovery.expected import (
     pick_series,
     train,
 )
-from shelfsense_pipeline.recovery.history import History, read_history
+from shelfsense_pipeline.recovery.history import Floats, History, read_history
 from shelfsense_pipeline.recovery.settings import load_recovery_settings
 from shelfsense_pipeline.synthetic.generate import Dataset
 
@@ -36,8 +36,8 @@ SENSITIVE = replace(MODEL, parameters={**MODEL.parameters, "min_data_in_leaf": 5
 CUTOFF = date(2024, 4, 20)
 
 
-def run(history: History) -> Expected:
-    sales = history.days["sale_amount"].to_numpy()
+def run(history: History, demand: Floats | None = None) -> Expected:
+    sales = history.days["sale_amount"].to_numpy() if demand is None else demand
     everywhere = np.ones(len(sales))
     seen = DemandSoFar(sales, everywhere, everywhere > 0)
     return expect(history, seen, SENSITIVE, SETTINGS.features, SETTINGS.minimum_rows)
@@ -90,6 +90,18 @@ def test_the_sales_and_stock_of_a_day_do_not_change_its_own_expected_demand(tiny
     )
     # Its price and weather are known by then, so they may change it.
     assert not np.array_equal(changed(discount=0.2).mean, before.mean, equal_nan=True)
+
+
+def test_a_block_learns_nothing_from_its_own_days_or_later(tiny: Dataset) -> None:
+    """Within one cutoff too: new demand from day 29 on moves no expected demand up to day 29."""
+    history = read_history(tiny.train.lazy(), date(2024, 5, 1))
+    sales = history.days["sale_amount"].to_numpy()
+    number = (history.days["dt"].to_numpy() - np.datetime64("2024-03-28")).astype(int) + 1
+
+    before, after = run(history, sales), run(history, np.where(number >= 29, 100, sales))
+
+    assert np.array_equal(before.mean[number <= 29], after.mean[number <= 29], equal_nan=True)
+    assert not np.array_equal(before.mean[number > 29], after.mean[number > 29])
 
 
 def test_the_own_facts_of_a_day_hold_no_sales_and_no_stock(tiny: Dataset) -> None:
