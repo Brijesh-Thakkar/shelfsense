@@ -15,6 +15,7 @@ dev = [
     "pytest-cov>=7.1.0",
     "pyyaml>=6.0.5",
     "ruff>=0.17.8",
+    "scipy-stubs>=1.18.1.1",
     "types-pyyaml>=6.0.12.20261206",
 ]
 
