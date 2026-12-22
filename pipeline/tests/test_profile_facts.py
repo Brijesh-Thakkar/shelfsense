@@ -103,6 +103,12 @@ def test_daily_sales_in_steps_leave_out_zero_days(day: DayMaker, table: TableMak
     assert facts.daily_sales_in_steps(rows, 0.1, TOLERANCE) == pytest.approx(2 / 3)
 
 
+def test_daily_sales_with_zeros_count_a_zero_day_as_whole(day: DayMaker, table: TableMaker) -> None:
+    rows = table(day(), day({8: 0.7}), day({8: 0.4, 9: 0.8}), day({8: 0.25}))
+
+    assert facts.daily_sales_with_zeros_in_steps(rows, 0.1, TOLERANCE) == 3 / 4
+
+
 def test_hourly_sales_in_steps_leave_out_zero_hours(day: DayMaker, table: TableMaker) -> None:
     # Two hours of 0.25 add up to a whole step for the day, but neither is one by itself.
     rows = table(day({2: 0.7, 8: 0.25, 9: 0.25}), day({23: 0.3}))

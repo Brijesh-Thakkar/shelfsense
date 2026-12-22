@@ -101,6 +101,11 @@ def daily_sales_in_steps(rows: pl.LazyFrame, step: float, tolerance: float) -> f
     return measure(rows, is_multiple(amount, step, tolerance).filter(amount > 0).mean())
 
 
+def daily_sales_with_zeros_in_steps(rows: pl.LazyFrame, step: float, tolerance: float) -> float:
+    """Of all daily sales, the share that is a multiple of the step. Zero is a multiple."""
+    return measure(rows, is_multiple(pl.col("sale_amount"), step, tolerance).mean())
+
+
 def hourly_sales_in_steps(rows: pl.LazyFrame, step: float, tolerance: float) -> float:
     """Of the hourly sales above 0, at any hour, the share that is a multiple of the step."""
     hours = range(HOURS_PER_DAY)
