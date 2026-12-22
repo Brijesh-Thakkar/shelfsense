@@ -125,6 +125,11 @@ scan-files:
 scan-workflows:
 	$(SCAN) zizmor --no-progress .github
 
+# Every scanner that can run on this machine. Skips the others with a message.
+.PHONY: security
+security:
+	@MAKE="$(MAKE)" scripts/security.sh
+
 # Repair what Ruff can repair safely.
 fix:
 	$(RUN) ruff check --fix
