@@ -13,3 +13,6 @@ dependencies = [
 
 [tool.uv]
 package = false
+# Semgrep pins versions with published advisories, one of them high (CVE-2026-115563). These are
+# the first fixed releases. Remove each line once Semgrep itself allows a fixed version.
+override-dependencies = ["mcp==1.30.0", "wcmatch==11.2"]
