@@ -114,3 +114,11 @@ def test_the_day_columns_look_like_the_real_ones(tiny: Dataset) -> None:
     assert set(sales["activity_flag"]) == {0, 1}
     assert 0 < (discount == 0).mean() < 0.02
     assert 0 < (discount > 1).mean() < 0.02
+
+
+def test_true_demand_grows_over_the_training_days(tiny: Dataset) -> None:
+    daily = tiny.true_demand.group_by("dt").agg(pl.col("demand_amount").sum()).sort("dt")
+    demand = daily["demand_amount"].to_numpy()
+
+    # Four whole weeks at each end, so the weekly pattern cancels out.
+    assert demand[62:90].mean() > 1.1 * demand[:28].mean()
