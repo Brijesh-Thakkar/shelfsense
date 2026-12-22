@@ -2,10 +2,13 @@
 
 from datetime import date
 
+import numpy as np
 import polars as pl
-from shelfsense_pipeline.schema import SALES_SCHEMA
+import pytest
+from shelfsense_pipeline.schema import OUT_OF_STOCK, SALES_SCHEMA
 from shelfsense_pipeline.synthetic.generate import Dataset
 from shelfsense_pipeline.synthetic.summary import summarise
+from shelfsense_pipeline.synthetic.types import Floats
 
 
 def test_sales_files_have_exactly_the_real_schema(tiny: Dataset) -> None:
@@ -47,3 +50,18 @@ def test_every_series_has_every_day_once_with_nothing_missing(tiny: Dataset) -> 
         .sort(keys)
         .equals(tiny.eval.select(keys).unique().sort(keys))
     )
+
+
+def hourly(table: pl.DataFrame, column: str) -> Floats:
+    """The hourly lists as an array with 24 columns."""
+    return np.array(table[column].to_list(), dtype=np.float64)
+
+
+def test_daily_columns_agree_with_the_hourly_ones(tiny: Dataset) -> None:
+    sales = pl.concat([tiny.train, tiny.eval])
+    status = hourly(sales, "hours_stock_status")
+
+    assert sales["sale_amount"].to_numpy() == pytest.approx(hourly(sales, "hours_sale").sum(axis=1))
+    assert set(np.unique(status)) == {0, 1}
+    counted = (status[:, 6:22] == OUT_OF_STOCK).sum(axis=1)
+    assert (sales["stock_hour6_22_cnt"].to_numpy() == counted).all()
