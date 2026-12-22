@@ -64,3 +64,10 @@ def test_only_partly_out_days_are_checked_at_closing(day: DayMaker, table: Table
     )
 
     assert facts.partly_out_days_out_at_closing(rows) == 3 / 4
+
+
+def test_flagged_hours_with_a_sale(day: DayMaker, table: TableMaker) -> None:
+    # Hours 10, 11, 12 and 21 are flagged, and one of them has a sale. Hour 22 is outside.
+    rows = table(day({9: 1, 10: 0.1}, out=[10, 11, 12]), day({22: 1}, out=[21, 22]))
+
+    assert facts.flagged_hours_with_a_sale(rows) == 1 / 4

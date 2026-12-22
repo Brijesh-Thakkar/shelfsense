@@ -12,6 +12,7 @@ from shelfsense_pipeline.profile.hours import (
     count_hours,
     is_out,
     measure,
+    sale,
 )
 from shelfsense_pipeline.schema import SALES_SCHEMA
 
@@ -56,3 +57,9 @@ def partly_out_days_out_at_closing(rows: pl.LazyFrame) -> float:
     """Of the rows with 1 to 15 flagged hours, the share with hour 21 flagged."""
     partly = pl.col("stock_hour6_22_cnt").is_between(1, len(STOCK_HOURS) - 1)
     return measure(rows, is_out(CLOSING_HOUR).filter(partly).mean())
+
+
+def flagged_hours_with_a_sale(rows: pl.LazyFrame) -> float:
+    """Of the flagged hours from 6 to 21, the share with sales above 0."""
+    sold = count_hours(lambda hour: is_out(hour) & (sale(hour) > 0), STOCK_HOURS)
+    return measure(rows, sold / count_hours(is_out, STOCK_HOURS))
