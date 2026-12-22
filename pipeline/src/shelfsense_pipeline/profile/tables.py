@@ -6,6 +6,7 @@ from typing import Final
 import polars as pl
 
 from shelfsense_pipeline.dataset.validate import SERIES
+from shelfsense_pipeline.profile.facts import daily_sales_in_steps, hourly_sales_in_steps
 from shelfsense_pipeline.profile.hours import STOCK_HOURS, count_hours, is_out, sale
 from shelfsense_pipeline.schema import HOURS_PER_DAY
 
@@ -79,3 +80,23 @@ def series_ever_out_all_day(rows: pl.LazyFrame) -> float:
     ever = (FLAGGED_HOURS.eq(len(STOCK_HOURS))).any().alias("ever")
     series = rows.group_by(SERIES).agg(ever).select(pl.col("ever").mean())
     return float(series.collect(engine="streaming").item())
+
+
+def sales_steps(rows: pl.LazyFrame, steps: Sequence[float], tolerance: float) -> pl.DataFrame:
+    """Share of the sales above 0 that are whole multiples of each step."""
+    return pl.DataFrame(
+        {
+            "step": [float(step) for step in steps],
+            "daily": [daily_sales_in_steps(rows, step, tolerance) for step in steps],
+            "hourly": [hourly_sales_in_steps(rows, step, tolerance) for step in steps],
+        }
+    )
+
+
+def smallest_sales(rows: pl.LazyFrame) -> dict[str, float]:
+    """The smallest daily and hourly sales above 0."""
+    hourly = pl.min_horizontal(
+        sale(hour).filter(sale(hour) > 0).min() for hour in range(HOURS_PER_DAY)
+    )
+    found = rows.select(daily=SALES.filter(SALES > 0).min(), hourly=hourly)
+    return found.collect(engine="streaming").row(0, named=True)

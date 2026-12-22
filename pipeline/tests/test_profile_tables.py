@@ -59,3 +59,13 @@ def test_series_ever_out_all_day(day: DayMaker, table: TableMaker) -> None:
     )
 
     assert tables.series_ever_out_all_day(rows) == pytest.approx(1 / 3)
+
+
+def test_sales_steps_and_the_smallest_sales(day: DayMaker, table: TableMaker) -> None:
+    rows = table(day(), day({8: 1, 9: 0.5}), day({2: 0.04}), day({8: 2}))
+
+    found = tables.sales_steps(rows, [1, 0.1, 0.01], TOLERANCE)
+
+    assert found["daily"].to_list() == [pytest.approx(1 / 3), pytest.approx(2 / 3), 1.0]
+    assert found["hourly"].to_list() == [2 / 4, 3 / 4, 1.0]
+    assert tables.smallest_sales(rows) == {"daily": 0.04, "hourly": 0.04}
