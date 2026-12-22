@@ -73,3 +73,29 @@ def test_sales_are_almost_always_multiples_of_a_tenth(tiny: Dataset) -> None:
 
     assert amounts.min() == 0
     assert 0.95 < np.isclose(tenths, tenths.round()).mean() < 1
+
+
+def test_sales_never_exceed_demand_except_in_a_leak(tiny: Dataset) -> None:
+    sales = pl.concat([tiny.train, tiny.eval]).join(
+        tiny.true_demand, on=["store_id", "product_id", "dt"], validate="1:1"
+    )
+    sold, wanted = hourly(sales, "hours_sale"), hourly(sales, "hours_demand")
+    flagged = hourly(sales, "hours_stock_status") == OUT_OF_STOCK
+    never_out = ~flagged.any(axis=1)
+
+    assert sales.height == tiny.true_demand.height
+    assert (sold[~flagged] <= wanted[~flagged]).all()
+    assert never_out.any()
+    assert (sold[never_out] == wanted[never_out]).all()
+    assert wanted.sum() > sold.sum()
+    assert sales["demand_amount"].to_numpy() == pytest.approx(wanted.sum(axis=1))
+
+
+def test_the_hour_before_a_stockout_has_the_last_real_sale(tiny: Dataset) -> None:
+    sold = hourly(tiny.train, "hours_sale")
+    flagged = hourly(tiny.train, "hours_stock_status") == OUT_OF_STOCK
+
+    # The item ran out during the hour before, so something was sold in it.
+    starts = flagged[:, 1:] & ~flagged[:, :-1]
+    assert starts.any()
+    assert (sold[:, :-1][starts] > 0).all()
