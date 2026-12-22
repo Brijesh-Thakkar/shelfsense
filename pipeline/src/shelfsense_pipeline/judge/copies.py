@@ -99,22 +99,30 @@ def whole_days(task: Task) -> Copy:
     )
 
 
+def hide_window(task: Task, window: int, start: date, end: date) -> Copy:
+    """One window of random hiding. Its arrays are freed before the next window is read."""
+    settings = task.settings.random_hours
+    days = read_days(task.rows, start, end)
+    by_day = days.flagged.reshape(days.rows["dt"].n_unique(), -1, days.flagged.shape[1])
+    rng = np.random.default_rng([settings.seed, window])
+    gone = random_hours(by_day, settings, rng).reshape(days.flagged.shape)
+    hiding = Hiding(np.where(gone, 0, days.sales), gone)
+    everywhere = np.ones(len(gone), dtype=np.bool_)
+    shown = save_rows(days, hiding, task.folder / f"{RANDOM}-{window}.parquet")
+    return Copy(shown, keep_truth(days, hiding, everywhere))
+
+
 def at_random(task: Task) -> Copy:
     """Hide hours without looking at sales, from day 1 on, as the official code does."""
-    settings = task.settings.random_hours
-    shown, truth = [], []
-    start, window = task.day_one, 0
+    length = timedelta(days=task.settings.random_hours.window_days)
+    parts: list[Copy] = []
+    start = task.day_one
     while start <= task.last:
-        end = min(start + timedelta(days=settings.window_days - 1), task.last)
-        days = read_days(task.rows, start, end)
-        by_day = days.flagged.reshape(days.rows["dt"].n_unique(), -1, days.flagged.shape[1])
-        rng = np.random.default_rng([settings.seed, window])
-        gone = random_hours(by_day, settings, rng).reshape(days.flagged.shape)
-        hiding = Hiding(np.where(gone, 0, days.sales), gone)
-        shown.append(save_rows(days, hiding, task.folder / f"{RANDOM}-{window}.parquet"))
-        truth.append(keep_truth(days, hiding, np.ones(len(gone), dtype=np.bool_)))
-        start, window = end + timedelta(days=1), window + 1
-    return Copy(pl.concat(shown), pl.concat(truth).filter(pl.col("dt") >= task.first))
+        end = min(start + length - timedelta(days=1), task.last)
+        parts.append(hide_window(task, len(parts), start, end))
+        start += length
+    truth = pl.concat([part.truth for part in parts]).filter(pl.col("dt") >= task.first)
+    return Copy(pl.concat([part.rows for part in parts]), truth)
 
 
 PROTOCOLS: Final[Mapping[str, Callable[[Task], Copy]]] = {
