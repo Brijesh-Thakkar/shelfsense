@@ -1,4 +1,4 @@
-# 0011: The hourly pattern
+# 0011: The hourly pattern and R1
 
 Date: 2026-12-23. Status: accepted. Every number below was set before looking at any result, and is
 in `config/recovery.yaml`.
@@ -24,6 +24,21 @@ groups with the same number of stores, by total recorded sales up to `cutoff`.
 counts half for itself. The levels are: all days, then category, then category and kind of day, then
 that and store cluster. A group with no days copies its parent. The result is an average of shares
 at every step, so it is never negative and always adds up to 1.
+
+## R1
+
+Recovered demand is `S / P`, and never below actual sales. When `P` is below
+`smallest_share_to_scale`, 0.1, one sale would count for more than ten, so R1 does not divide. It
+takes the first of these that exists:
+
+1. The average of the series' earlier days that R1 could divide or saw in full. Days that were
+   themselves filled in are left out, because they hold nothing new.
+2. The median of those days over the whole category, when there are at least 30. A median, because a
+   few products sell far more than the rest.
+3. Actual sales. This happens at the very start of the data, where no earlier day exists. The day
+   stays too low, and the summary counts it.
+
+The `basis` column says which one was used for each day.
 
 ## Limits
 

@@ -12,9 +12,10 @@ from shelfsense_pipeline.recovery.history import History, read_history
 from shelfsense_pipeline.recovery.method import Evidence, Method, to_table
 from shelfsense_pipeline.recovery.pattern import learn_pattern
 from shelfsense_pipeline.recovery.raw_sales import raw_sales
+from shelfsense_pipeline.recovery.scaling import scale_up
 from shelfsense_pipeline.recovery.settings import RecoverySettings
 
-METHODS: Final[Mapping[str, Method]] = {"r0": raw_sales}
+METHODS: Final[Mapping[str, Method]] = {"r0": raw_sales, "r1": scale_up}
 
 
 def weigh(history: History, settings: RecoverySettings) -> Evidence:
