@@ -181,7 +181,7 @@ def head(page: Page) -> Iterator[str]:
         f"{page.bootstrap.minimum_stores} stores gets none.\n"
         "- **WPE** above 0 means that recovered demand is too high. Coverage is for methods that "
         "give an interval, and R0 and R1 give none.\n"
-        f"- The hour before a stockout counts for {page.recovery.last_hour_exposure} in R1. This "
+        f"- The hour before a stockout counts for {page.recovery.exposure_of('r1')} in R1. This "
         "value is a start, and is not chosen yet.\n"
         f"- Dataset revision `{page.revision}`, code at commit `{page.commit}`."
     )

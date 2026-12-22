@@ -6,9 +6,9 @@
 tuning_days: { first: 43, last: 62 }
 judging_days: { first: 63, last: 90 }
 
-# How much of the last hour before a stockout counts as observed (REC-3). Not chosen yet: the tuning
-# days will decide. Until then this is only a starting value.
-last_hour_exposure: 0.75
+# How much of the last hour before a stockout counts as observed (REC-3), for each method that uses
+# it. Not chosen yet: the tuning days will decide. Until then these are only starting values.
+last_hour_exposure: { r1: 0.75 }
 allowed_last_hour_exposures: [0.5, 0.75, 1]
 
 # Hours treated as in stock whatever their flag says. Empty: every flag is trusted.

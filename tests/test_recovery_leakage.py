@@ -65,7 +65,9 @@ def test_an_hourly_pattern_learned_from_all_days_is_caught(rows: pl.DataFrame) -
         # Scrambled days can bring new categories. Keep the lines of the categories in `groups`.
         lines = leaky.reshape(len(all_groups.categories), -1)
         lines = lines[np.isin(all_groups.categories, groups.categories)].reshape(-1, 24)
-        evidence = Evidence(known, *measure_exposure(known, lines, groups.of_day, SETTINGS))
+        exposure = SETTINGS.exposure_of("r1")
+        found = measure_exposure(known, lines, groups.of_day, exposure, SETTINGS)
+        evidence = Evidence(known, *found)
         return to_table(evidence, METHODS["r1"](evidence, SETTINGS))
 
     leaks = find_leaks(subject, rows, AS_OF_DATES, seed=SEED)

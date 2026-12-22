@@ -1,6 +1,6 @@
 """Typed settings, read from `config/recovery.yaml`."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
@@ -11,6 +11,8 @@ from shelfsense_pipeline.profile.settings import DaySpan
 from shelfsense_pipeline.schema import HOURS_PER_DAY
 
 RECOVERY_SETTINGS: Final = Path("config/recovery.yaml")
+# The methods that weigh a day by the share of it that was seen.
+SCALING_METHODS: Final = ("r1",)
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,7 +26,7 @@ class MinimumRows:
 class RecoverySettings:
     tuning_days: DaySpan
     judging_days: DaySpan
-    last_hour_exposure: float
+    last_hour_exposure: Mapping[str, float]
     allowed_last_hour_exposures: Sequence[float]
     always_observed_hours: Sequence[int]
     night_report_hours: Sequence[int]
@@ -37,7 +39,9 @@ class RecoverySettings:
 
     def __post_init__(self) -> None:
         """Runs for a changed copy too, so an experiment cannot use a value that is not allowed."""
-        if self.last_hour_exposure not in self.allowed_last_hour_exposures:
+        if set(self.last_hour_exposure) != set(SCALING_METHODS):
+            raise ValueError(f"last_hour_exposure needs a value for: {', '.join(SCALING_METHODS)}")
+        if not set(self.last_hour_exposure.values()) <= set(self.allowed_last_hour_exposures):
             allowed = ", ".join(map(str, self.allowed_last_hour_exposures))
             raise ValueError(f"last_hour_exposure must be one of: {allowed}")
         hours = {*self.always_observed_hours, *self.night_report_hours}
@@ -49,6 +53,10 @@ class RecoverySettings:
             raise ValueError("pattern_lean_days must be above 0")
         if not 0 < self.smallest_share_to_scale <= 1:
             raise ValueError("smallest_share_to_scale must be above 0 and at most 1")
+
+    def exposure_of(self, method: str) -> float:
+        """A method that does not weigh days, such as R0, counts the hour in full."""
+        return self.last_hour_exposure.get(method, 1)
 
 
 def load_recovery_settings(path: Path) -> RecoverySettings:

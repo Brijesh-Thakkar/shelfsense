@@ -18,11 +18,13 @@ from shelfsense_pipeline.recovery.settings import RecoverySettings
 METHODS: Final[Mapping[str, Method]] = {"r0": raw_sales, "r1": scale_up}
 
 
-def weigh(history: History, settings: RecoverySettings) -> Evidence:
+def weigh(history: History, settings: RecoverySettings, last_hour_exposure: float) -> Evidence:
     """S and P of every day, with the pattern learned from the same history."""
     groups = make_groups(history, settings.store_clusters)
     pattern = learn_pattern(history, groups, settings)
-    sales, share = measure_exposure(history, pattern.by_group, groups.of_day, settings)
+    sales, share = measure_exposure(
+        history, pattern.by_group, groups.of_day, last_hour_exposure, settings
+    )
     return Evidence(history, sales, share)
 
 
@@ -33,5 +35,5 @@ def recover(
 
     `rows` are raw rows and may hold later days. They are cut before anything else happens.
     """
-    evidence = weigh(read_history(rows, cutoff), settings)
+    evidence = weigh(read_history(rows, cutoff), settings, settings.exposure_of(method))
     return to_table(evidence, METHODS[method](evidence, settings))
