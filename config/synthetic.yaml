@@ -1,0 +1,106 @@
+# Settings for the synthetic dataset: a test fixture, never a source of results.
+# See docs/decisions/0004-synthetic-data.md.
+
+seed: 20240328
+
+# `tiny` is for unit tests, `small` is for CI and the local demo.
+# Each store sells between `min_products` and `max_products` of the products.
+sizes:
+  tiny: { cities: 2, stores: 4, products: 12, min_products: 3, max_products: 9 }
+  small: { cities: 4, stores: 20, products: 60, min_products: 5, max_products: 50 }
+
+# The real `train` and `eval` periods.
+calendar:
+  first_day: 2024-03-28
+  train_days: 90
+  eval_days: 7
+  # Public holidays in China that fall on a weekday. Weekends are always non-working.
+  weekday_holidays:
+    - 2024-04-04
+    - 2024-04-05
+    - 2024-05-01
+    - 2024-05-02
+    - 2024-05-03
+    - 2024-06-10
+
+# One draw per city and day. Units follow the real columns.
+weather:
+  rainy_share: 0.5
+  rain_mean: 4.0
+  temperature_first_day: 16.0
+  temperature_last_day: 29.0
+  temperature_spread: 2.5
+  humidity_mean: 75.0
+  humidity_spread: 9.0
+  humidity_max: 100.0
+  wind_mean: 2.0
+  wind_spread: 0.5
+  decimals: 2
+
+# Categories are nested: a third category sits in one second category, and so on up.
+catalogue:
+  management_groups: 3
+  first_categories: 5
+  second_per_first: 2
+  third_per_second: 2
+
+# 1.0 means no discount. A promotion lasts `block_days`.
+promotions:
+  block_days: 7
+  promoted_share: 0.35
+  deepest_discount: 0.5
+  lightest_discount: 0.95
+  decimals: 3
+  # Recording mistakes, as in the real files. Demand follows the real price, not the mistake.
+  zero_share: 0.004
+  above_one_share: 0.002
+  highest_mistake: 1.2
+  # Share of days with activity_flag 1, without and with a discount.
+  activity_share_full_price: 0.2
+  activity_share_discounted: 0.8
+
+# Amounts are whole units while the data is built, so sums are exact. They are divided by
+# `units_per_item` at the end. Most amounts are whole steps, here 0.1 of an item.
+quantity:
+  units_per_item: 100
+  units_per_step: 10
+
+demand:
+  # Expected daily demand of an average series on the first day. The real scale is normalised.
+  daily_mean: 0.95
+  # Spread of the log-normal factors that make products, stores and pairs differ.
+  product_spread: 0.6
+  store_spread: 0.25
+  series_spread: 0.3
+  # Demand on the last training day compared with the first.
+  growth: 1.5
+  # Monday to Sunday.
+  weekday_factors: [0.95, 0.92, 0.94, 0.96, 1.04, 1.12, 1.07]
+  # Demand is multiplied by discount ** -discount_elasticity.
+  discount_elasticity: 1.2
+  # Relative demand in hours 0 to 23. Hour 23 must be 0: an item that sold out in it would leave no
+  # flag, so the day would look fully stocked although sales were lost.
+  hour_weights:
+    [0.05, 0.03, 0.02, 0.02, 0.05, 0.2, 0.8, 1.4, 1.6, 1.4, 1.3, 1.1,
+     0.9, 0.8, 0.8, 0.9, 1.2, 1.5, 1.5, 1.2, 0.9, 0.6, 0.2, 0.0]
+  # Gamma shapes of the random busy days and busy hours. Lower is more erratic.
+  day_shape: 6.0
+  hour_shape: 1.5
+  # Share of days on which amounts are not whole steps, like goods sold by weight.
+  uneven_day_share: 0.02
+
+stock:
+  # Morning stock is expected demand times a log-normal factor with this median and log spread.
+  cover_median: 0.95
+  cover_spread: 0.5
+  # Share of days on which no stock comes in the morning.
+  empty_morning_share: 0.045
+  # Share of days with a second delivery, its possible hours (inclusive) and its size compared with
+  # expected daily demand.
+  restock_share: 0.15
+  restock_first_hour: 12
+  restock_last_hour: 19
+  restock_cover: 0.5
+  # Share of out-of-stock hours that still show a sale, and the most steps such a sale can have.
+  leak_share: 0.03
+  leak_max_steps: 2

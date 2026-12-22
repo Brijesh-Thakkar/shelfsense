@@ -1,8 +1,8 @@
 # Security evidence
 
 One row for each SEC rule in [the PRD](PRD.md), section 11. A rule with several parts has one row for
-each part. "Done" means that the control exists in this repo today, not that it was tried on a
-deployed site. Everything else is "not started".
+each part. "Done" means that the control exists today, in this repo or its GitHub settings, not that it
+was tried on a deployed site. Everything else is "not started".
 
 | Rule | Part | Status | Test or scan | Link |
 | --- | --- | --- | --- | --- |
@@ -32,12 +32,12 @@ deployed site. Everything else is "not started".
 | SEC-21 | Separate database roles | not started | - | - |
 | SEC-22 | Gitleaks runs before each commit | done | Hook test | [test_pre_commit_hook.py](../tests/test_pre_commit_hook.py) |
 | SEC-22 | Gitleaks scans the full history in CI | done | `Secret scan` job | [ci.yml](../.github/workflows/ci.yml) |
-| SEC-22 | GitHub secret scanning with push protection | not started | - | - |
+| SEC-22 | GitHub secret scanning with push protection | done | GitHub setting, switched on by the owner | - |
 | SEC-22 | Runbook for rotating secrets | not started | - | - |
 | SEC-23 | Lock files with hashes for Python and Node | done | `uv lock --check` and `npm ci` in CI | [ci.yml](../.github/workflows/ci.yml) |
 | SEC-23 | Package install scripts are blocked | done | Config test | [test_npm_config.py](../tests/test_npm_config.py) |
 | SEC-23 | Normal updates wait 7 days | done | Dependabot `cooldown` | [dependabot.yml](../.github/dependabot.yml) |
-| SEC-23 | Security updates are proposed at once | not started | - | - |
+| SEC-23 | Security updates are proposed at once | done | GitHub setting, switched on by the owner | - |
 | SEC-24 | Pinned actions, read-only token, no `pull_request_target`, no expressions in scripts | done | Workflow test and zizmor | [test_workflows.py](../tests/test_workflows.py) |
 | SEC-25 | Pull request jobs use no secrets | done | Workflow test | [test_workflows.py](../tests/test_workflows.py) |
 | SEC-25 | Protected `production` environment | not started | - | - |

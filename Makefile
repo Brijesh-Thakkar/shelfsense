@@ -135,5 +135,10 @@ fix:
 	$(RUN) ruff check --fix
 	$(RUN) ruff format
 
+# Fake data with known true demand, for tests and the local demo. Never a source of results.
+.PHONY: synthetic
+synthetic:
+	$(RUN) python -m shelfsense_pipeline.synthetic --size small --out .cache/synthetic
+
 test: root-test web-test edge-test
 	$(RUN) pytest
