@@ -1,7 +1,9 @@
 """Each family against numbers worked out by hand, and with too little history."""
 
+from collections.abc import Callable
 from datetime import date, timedelta
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import polars as pl
@@ -176,3 +178,32 @@ def test_calendar() -> None:
 
     assert AS_OF.weekday() == 0
     assert found == {"target_weekday": [1, 6, 0], "horizon": [1, 6, 7]}
+
+
+@pytest.fixture
+def climate() -> Callable[[int], dict[str, Any]]:
+    """Each kind of weather goes up by 1 a day, from its own starting point."""
+
+    def make(days: int) -> dict[str, Any]:
+        names = ("precpt", "avg_temperature", "avg_humidity", "avg_wind_level")
+        return {name: np.arange(days)[None] + 100.0 * place for place, name in enumerate(names)}
+
+    return make
+
+
+def test_weather(climate: Callable[[int], dict[str, Any]]) -> None:
+    found = run(families.weather, make_view(**climate(9)), [0, 0], [1, 7])
+
+    assert found["precpt_last_day"] == [8, 8]
+    assert found["precpt_mean_7d"] == [5, 5]
+    assert found["avg_wind_level_last_day"] == [308, 308]
+    assert found["avg_wind_level_mean_7d"] == [305, 305]
+
+
+def test_the_weather_average_needs_a_full_window(
+    climate: Callable[[int], dict[str, Any]],
+) -> None:
+    found = run(families.weather, make_view(**climate(6)), [0], [1])
+
+    assert len(missing(found)) == 4
+    assert missing(found) == {name for name in found if name.endswith("_mean_7d")}

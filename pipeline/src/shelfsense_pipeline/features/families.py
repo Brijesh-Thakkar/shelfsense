@@ -6,6 +6,7 @@ is missing (NaN), see docs/decisions/0009.
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from typing import Final
 
 import numpy as np
 
@@ -13,6 +14,8 @@ from shelfsense_pipeline.features.panel import Array
 from shelfsense_pipeline.features.settings import FeatureSettings
 from shelfsense_pipeline.features.view import View
 from shelfsense_pipeline.profile.hours import STOCK_HOURS
+
+WEATHER: Final = ("precpt", "avg_temperature", "avg_humidity", "avg_wind_level")
 
 
 @dataclass(frozen=True, slots=True)
@@ -127,3 +130,13 @@ def calendar(view: View, ask: Ask, _: FeatureSettings) -> Features:
         "target_weekday": (view.as_of.weekday() + ask.horizon) % 7,
         "horizon": ask.horizon,
     }
+
+
+def weather(view: View, ask: Ask, settings: FeatureSettings) -> Features:
+    """The weather of the target day is not known when we order (trap 2), so it is not used."""
+    days = settings.weather_window
+    found = {}
+    for name in WEATHER:
+        found[f"{name}_last_day"] = view.history(name)[ask.series, -1]
+        found[f"{name}_mean_{days}d"] = mean(window(view, name, days))[ask.series]
+    return found

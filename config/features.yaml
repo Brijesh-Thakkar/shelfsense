@@ -24,6 +24,9 @@ zero_discount_windows: [7, 28]
 # The planned discount is compared with the average valid discount over this many days.
 discount_level_window: 7
 
+# Weather, up to as_of only.
+weather_window: 7
+
 # Every feature by family, each with one line that says what it is. The builder fails when this list
 # and the features it made differ. Only features of the `plan` family may depend on the plan.
 features:
@@ -67,3 +70,12 @@ features:
   calendar:
     target_weekday: Weekday of the target day, from 0 for Monday to 6 for Sunday.
     horizon: Days from as_of to the target day, 1 to 7.
+  weather:
+    precpt_last_day: Rain on as_of.
+    precpt_mean_7d: Average rain over the last 7 days.
+    avg_temperature_last_day: Average temperature on as_of.
+    avg_temperature_mean_7d: Average temperature over the last 7 days.
+    avg_humidity_last_day: Average humidity on as_of.
+    avg_humidity_mean_7d: Average humidity over the last 7 days.
+    avg_wind_level_last_day: Average wind level on as_of.
+    avg_wind_level_mean_7d: Average wind level over the last 7 days.
