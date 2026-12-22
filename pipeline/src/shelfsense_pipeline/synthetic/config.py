@@ -71,6 +71,7 @@ class DemandConfig:
     growth: float
     weekday_factors: Sequence[float]
     discount_elasticity: float
+    hour_weights: Sequence[float]
 
 
 @dataclass(frozen=True, slots=True)

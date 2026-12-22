@@ -5,6 +5,7 @@ from datetime import date
 import numpy as np
 import polars as pl
 
+from shelfsense_pipeline.schema import HOURS_PER_DAY
 from shelfsense_pipeline.synthetic.config import DemandConfig
 from shelfsense_pipeline.synthetic.types import Floats
 
@@ -38,3 +39,12 @@ def expect_daily(
     lift: Floats = discounts**-config.discount_elasticity
     expected: Floats = levels[:, None] * factors * lift
     return expected
+
+
+def hour_shares(config: DemandConfig) -> Floats:
+    """The share of a day's demand that falls in each hour."""
+    weights = np.array(config.hour_weights)
+    if len(weights) != HOURS_PER_DAY or weights[-1] != 0:
+        raise ValueError("hour_weights needs 24 values, and the last must be 0")
+    shares: Floats = weights / weights.sum()
+    return shares

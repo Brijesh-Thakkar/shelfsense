@@ -1,12 +1,13 @@
 """True demand must move with everything the real demand moves with."""
 
+from dataclasses import replace
 from datetime import date, timedelta
 
 import numpy as np
 import polars as pl
 import pytest
 from shelfsense_pipeline.synthetic.config import SyntheticConfig
-from shelfsense_pipeline.synthetic.demand import day_factors, draw_levels, expect_daily
+from shelfsense_pipeline.synthetic.demand import day_factors, draw_levels, expect_daily, hour_shares
 
 
 def test_levels_differ_by_product_and_store(tiny_config: SyntheticConfig) -> None:
@@ -44,3 +45,17 @@ def test_a_discount_raises_expected_demand(tiny_config: SyntheticConfig) -> None
     assert expected[0].tolist() == [1.0, 1.5]
     assert expected[1, 0] == 2.0
     assert expected[1, 1] > 3.0
+
+
+def test_hour_shares_add_up_to_one_day(tiny_config: SyntheticConfig) -> None:
+    shares = hour_shares(tiny_config.demand)
+
+    assert shares.shape == (24,)
+    assert shares.sum() == pytest.approx(1)
+    assert shares[8] > shares[14] > shares[3]
+
+
+@pytest.mark.parametrize("weights", [[1.0] * 24, [1.0] * 22 + [0.0]])
+def test_bad_hour_weights_are_rejected(weights: list[float], tiny_config: SyntheticConfig) -> None:
+    with pytest.raises(ValueError, match="24 values"):
+        hour_shares(replace(tiny_config.demand, hour_weights=weights))

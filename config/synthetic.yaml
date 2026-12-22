@@ -72,3 +72,8 @@ demand:
   weekday_factors: [0.95, 0.92, 0.94, 0.96, 1.04, 1.12, 1.07]
   # Demand is multiplied by discount ** -discount_elasticity.
   discount_elasticity: 1.2
+  # Relative demand in hours 0 to 23. Hour 23 must be 0: an item that sold out in it would leave no
+  # flag, so the day would look fully stocked although sales were lost.
+  hour_weights:
+    [0.05, 0.03, 0.02, 0.02, 0.05, 0.2, 0.8, 1.4, 1.6, 1.4, 1.3, 1.1,
+     0.9, 0.8, 0.8, 0.9, 1.2, 1.5, 1.5, 1.2, 0.9, 0.6, 0.2, 0.0]
