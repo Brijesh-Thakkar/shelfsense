@@ -288,8 +288,11 @@ def render(page: Page) -> str:
             yield f"## {TITLES[protocol]}"
             if protocol == RANDOM:
                 yield (
-                    "A second table only: these masks never look at sales, so they are easier than "
-                    "real stockouts. **The published scores of the dataset paper (TimesNet, "
+                    "A second table only: these masks never look at sales, so they say nothing "
+                    "about busy days. They also hide another part of the day than real run-outs "
+                    "do. The WAPE of R0 is the share of sales that was hidden, so compare that "
+                    "first: where more is hidden, every method looks worse. "
+                    "**The published scores of the dataset paper (TimesNet, "
                     "27.62% WAPE and 1.43% WPE) are not comparable with these**, because their "
                     "models also see later days and are scored on all 90 days, and the paper does "
                     "not state its missing rate. All differences are in "
