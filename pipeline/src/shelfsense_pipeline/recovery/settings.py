@@ -28,6 +28,7 @@ class RecoverySettings:
     allowed_last_hour_exposures: Sequence[float]
     always_observed_hours: Sequence[int]
     night_report_hours: Sequence[int]
+    night_report_difference: float
     store_clusters: int
     pattern_lean_days: float
     smallest_share_to_scale: float
