@@ -1,0 +1,51 @@
+name: Security
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    # Every Monday at 03:37 UTC. GitHub's schedule is busiest, and drops runs, on the hour.
+    - cron: "37 3 * * 1"
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels its older runs. Runs on main always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  UV_VERSION: "0.13.15"
+  UV_SHA256: 0bfe1e1319fcf977189b2cae1e39de6525f9412714a580b5c6d209d03e7dceab
+
+# The scan of the API's container image arrives with its Dockerfile in M7.
+jobs:
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write # Sends the results to the repo's code scanning page.
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [actions, javascript-typescript, python]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        id: analyze
+        with:
+          category: /language:${{ matrix.language }}
+      # CodeQL itself never fails the job, whatever it finds.
+      - run: python3 scripts/sarif_gate.py "$SARIF"
+        env:
+          SARIF: ${{ steps.analyze.outputs.sarif-output }}
