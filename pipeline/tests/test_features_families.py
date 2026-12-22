@@ -125,3 +125,21 @@ def test_stockouts_are_missing_until_the_window_is_full() -> None:
 
     assert found["stockout_hours_last_day"] == [16]
     assert len(missing(found)) == 4
+
+
+def test_discount_zeros() -> None:
+    zeros = [[True] * 23 + [False, False, True, True, True], [False] * 28]
+
+    found = run(families.discount_zeros, make_view(discount_was_zero=zeros), [0, 1], [1, 7])
+
+    assert found == {
+        "discount_zero_last_day": [1, 0],
+        "discount_zero_days_7d": [5, 0],
+        "discount_zero_days_28d": [26, 0],
+    }
+
+
+def test_discount_zeros_are_missing_until_the_window_is_full() -> None:
+    found = run(families.discount_zeros, make_view(discount_was_zero=[[True] * 7]), [0], [1])
+
+    assert missing(found) == {"discount_zero_days_28d"}

@@ -94,3 +94,12 @@ def stockouts(view: View, ask: Ask, settings: FeatureSettings) -> Features:
         found[f"stockout_hours_mean_{days}d"] = mean(hours)[ask.series]
         found[f"full_day_stockouts_{days}d"] = all_day.sum(axis=1)[ask.series]
     return found
+
+
+def discount_zeros(view: View, ask: Ask, settings: FeatureSettings) -> Features:
+    """Only the past can show a discount of 0. The plan never does (docs/decisions/0008)."""
+    name = "discount_was_zero"
+    found = {"discount_zero_last_day": view.history(name)[ask.series, -1]}
+    for days in settings.zero_discount_windows:
+        found[f"discount_zero_days_{days}d"] = window(view, name, days).sum(axis=1)[ask.series]
+    return found
