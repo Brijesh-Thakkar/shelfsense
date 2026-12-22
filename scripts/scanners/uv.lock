@@ -8,7 +8,7 @@ resolution-markers = [
 
 [manifest]
 overrides = [
-    { name = "mcp", specifier = "==1.30.0" },
+    { name = "mcp", specifier = ">=1.30.0" },
     { name = "wcmatch", specifier = ">=13.0" },
 ]
 

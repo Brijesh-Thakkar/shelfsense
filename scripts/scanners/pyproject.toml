@@ -14,10 +14,11 @@ dependencies = [
 [tool.uv]
 package = false
 # Semgrep pins versions with published advisories. Remove each line once Semgrep itself allows a
-# fixed version.
+# fixed version. These are minimums: uv.lock pins the exact versions, and a minimum lets Dependabot
+# apply future fixes itself.
 override-dependencies = [
     # First release that fixes the high advisory CVE-2026-115563.
-    "mcp==1.30.0",
+    "mcp>=1.30.0",
     # First release that fixes CVE-2026-141598 (GHSA-5fhc-4v76-7q52).
     "wcmatch>=13.0",
 ]
