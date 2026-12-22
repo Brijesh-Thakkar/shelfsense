@@ -17,6 +17,7 @@ check-python: lint-python
 	uv lock --check
 	$(RUN) mypy
 	$(RUN) pytest
+	$(RUN) coverage report --include='*/recovery/*' --fail-under=90
 
 lint-python:
 	$(RUN) ruff check
