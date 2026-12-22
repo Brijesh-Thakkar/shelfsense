@@ -21,6 +21,8 @@ dev = [
 [tool.pytest]
 minversion = "9.0"
 addopts = ["-ra", "--import-mode=importlib", "--cov"]
+# Shared test tools, such as the leakage kit, are imported from here.
+pythonpath = ["tests"]
 testpaths = ["pipeline/tests", "api/tests", "tests"]
 strict = true
 
