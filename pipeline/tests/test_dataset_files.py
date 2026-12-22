@@ -75,6 +75,6 @@ def test_no_other_code_names_the_raw_folder() -> None:
     }
 
     # The commands only pass the folder on.
-    parts = ("dataset", "features", "gates", "profile", "recovery")
+    parts = ("dataset", "features", "gates", "judge", "profile", "recovery")
     commands = {f"{part}/__main__.py" for part in parts}
     assert users == {"dataset/files.py", *commands}

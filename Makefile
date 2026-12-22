@@ -17,7 +17,7 @@ check-python: lint-python
 	uv lock --check
 	$(RUN) mypy
 	$(RUN) pytest
-	$(RUN) coverage report --include='*/recovery/*' --fail-under=90
+	$(RUN) coverage report --include='*/recovery/*,*/judge/*' --fail-under=90
 
 lint-python:
 	$(RUN) ruff check
@@ -183,6 +183,21 @@ recover-pattern:
 .PHONY: recover-nights
 recover-nights:
 	$(RUN) python -m shelfsense_pipeline.recovery nights --cutoff $(CUTOFF)
+
+# Compare the judge's pretend run-outs with the real ones, on the tuning days, and fit them again.
+# It changes no setting, and fails when they are too far apart.
+.PHONY: fit-judge
+fit-judge:
+	$(RUN) python -m shelfsense_pipeline.judge fit
+
+# Score every recovery method on days whose truth is known, and write docs/recovery-results.md.
+# Commit first. DAYS=judging also needs CONFIRM=yes REASON="why", and adds a line to
+# docs/judging-log.md. Choices are made on the tuning days only.
+DAYS ?= tuning
+.PHONY: judge-recovery
+judge-recovery:
+	$(RUN) python -m shelfsense_pipeline.judge recovery --days "$(DAYS)" --confirm "$(CONFIRM)" \
+		--reason "$(REASON)"
 
 # Gate G1, on the real data. It writes docs/gates/G1.md and fails if any check fails. Commit first.
 .PHONY: gate-g1

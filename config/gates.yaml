@@ -1,0 +1,16 @@
+# The science gates, written before any score was computed. Never loosen one after seeing a result.
+
+g2:
+  rule: >-
+    The chosen method beats R0 and R1 on WAPE in the realistic hiding test, with a 95% interval for
+    the difference that excludes zero. WPE is within 5% of zero.
+  beats: [r0, r1]
+  confidence: 0.95
+  largest_wpe: 0.05
+
+# Every interval comes from resampling whole stores, because days of one store are alike.
+bootstrap:
+  resamples: 2000
+  seed: 20240328
+  # A group with fewer stores than this gets no interval, because it would look too certain.
+  minimum_stores: 10

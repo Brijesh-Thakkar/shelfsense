@@ -1,0 +1,47 @@
+# Settings of the judge of demand recovery. See docs/decisions/0012 and 0013.
+
+# The pretend stock of a day is a base level times a random factor.
+pretend_stock:
+  # The base level looks at this many days before the day.
+  days_before: 14
+  # The factor is log-normal: exp(center + spread x a standard normal number). Fitted once by
+  # `make fit-judge` on `fit.days`, then frozen here before any score was computed.
+  factor: { center: 0.1, spread: 0.44 }
+  seed: 20240328
+
+# How the two numbers of the factor were found.
+fit:
+  days: { first: 43, last: 62 }
+  center: { min: -1, max: 2 }
+  spread: { min: 0.05, max: 2 }
+  step: 0.01
+  # Stop when the real and the pretend run-out hours are further apart than this, as cumulative
+  # shares.
+  largest_gap: 0.05
+
+# Hiding hours at random, as the official code of the dataset does. See docs/decisions/0014.
+random_hours:
+  # The default of the official command. The paper does not say which rate it used.
+  missing_rate: 0.3
+  # The masks are made in windows of this many days, from day 1.
+  window_days: 30
+  # Blocks of whole days: a length is drawn from this range, and all but one of its days are hidden.
+  shortest_block: 3
+  longest_block: 7
+  # The chance that a block ends on a day, as a part of the missing rate.
+  block_chance: 0.1
+  seed: 20240329
+
+# Hiding whole days: this share of the in-stock days, chosen at random. It is the real share of days
+# that are out of stock all day (PRD section 3).
+full_days:
+  share: 0.04
+  seed: 20240330
+
+# Weekly cutoffs. Each day is scored in the week that ends at its cutoff (docs/decisions/0010).
+cutoffs:
+  tuning: [49, 56, 62]
+  judging: [69, 76, 83, 90]
+
+# The report groups days by how many hours were hidden. Each number ends a group.
+hours_hidden_groups: [4, 8, 12, 16, 24]
