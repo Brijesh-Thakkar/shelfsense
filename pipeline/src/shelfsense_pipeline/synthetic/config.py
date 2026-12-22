@@ -41,11 +41,20 @@ class WeatherConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class CatalogueConfig:
+    management_groups: int
+    first_categories: int
+    second_per_first: int
+    third_per_second: int
+
+
+@dataclass(frozen=True, slots=True)
 class SyntheticConfig:
     seed: int
     size: SizeConfig
     calendar: CalendarConfig
     weather: WeatherConfig
+    catalogue: CatalogueConfig
 
 
 def load_config(path: Path, size: str) -> SyntheticConfig:
@@ -59,4 +68,5 @@ def load_config(path: Path, size: str) -> SyntheticConfig:
         size=SizeConfig(**sizes[size]),
         calendar=CalendarConfig(**raw["calendar"]),
         weather=WeatherConfig(**raw["weather"]),
+        catalogue=CatalogueConfig(**raw["catalogue"]),
     )

@@ -36,3 +36,10 @@ weather:
   wind_mean: 2.0
   wind_spread: 0.5
   decimals: 2
+
+# Categories are nested: a third category sits in one second category, and so on up.
+catalogue:
+  management_groups: 3
+  first_categories: 5
+  second_per_first: 2
+  third_per_second: 2
