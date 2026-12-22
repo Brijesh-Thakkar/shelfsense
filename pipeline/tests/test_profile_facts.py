@@ -141,3 +141,9 @@ def test_zero_discounts(day: DayMaker, table: TableMaker) -> None:
     rows = table(day(), day(discount=0), day(discount=0.01), day(discount=1.2))
 
     assert facts.zero_discounts(rows) == 1 / 4
+
+
+def test_discounts_above_one_exclude_full_price(day: DayMaker, table: TableMaker) -> None:
+    rows = table(day(), day(discount=0), day(discount=1.01), day(discount=1.2))
+
+    assert facts.discounts_above_one(rows) == 2
