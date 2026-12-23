@@ -225,14 +225,15 @@ gate-g1:
 # Gate G2, on the judging days, for the method named in config/recovery.yaml. It writes
 # docs/gates/G2.md and docs/recovery-results-judging.md, adds a line to docs/judging-log.md, and fails
 # if any check fails. Commit first, and run it once. A second run needs REASON="why".
+# Two Polars threads keep the peak memory under 5 GB.
 .PHONY: gate-g2
 gate-g2:
-	$(RUN) python -m shelfsense_pipeline.gates g2 --reason "$(REASON)"
+	POLARS_MAX_THREADS=2 $(RUN) python -m shelfsense_pipeline.gates g2 --reason "$(REASON)"
 
 # The same steps on the tuning days. It writes to .cache/rehearsal only.
 .PHONY: rehearse-g2
 rehearse-g2:
-	$(RUN) python -m shelfsense_pipeline.gates g2 --days tuning
+	POLARS_MAX_THREADS=2 $(RUN) python -m shelfsense_pipeline.gates g2 --days tuning
 
 # Fake data with known true demand, for tests and the local demo. Never a source of results.
 .PHONY: synthetic
