@@ -86,6 +86,8 @@ docs/      PRD, data profile, model card, threat model, runbooks, decisions
   is a report. Never choose by it.
 - `make fit-judge`: compare the pretend run-outs of the recovery judge with the real ones. It changes
   no setting.
+- `make choose-recovery`: try every choice of R1 and R2 on days 43 to 62 and write
+  `docs/recovery-choices.md`. About 17 minutes and 5.7 GB. Commit first. The picks are frozen.
 - `make judge-recovery DAYS=tuning`: score every recovery method on days 43 to 62 and write
   `docs/recovery-results.md`. Commit first. Never edit that file by hand. `DAYS=judging` needs
   `CONFIRM=yes REASON="why"` and is logged in `docs/judging-log.md`: only run it when the owner asks.
