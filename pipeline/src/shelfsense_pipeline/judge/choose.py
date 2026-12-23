@@ -128,7 +128,7 @@ def try_hourly(
     return {option: pl.concat(parts) for option, parts in answers.items()}
 
 
-def pick(values: Mapping[Option, Value], tolerance: float) -> Option:
+def pick[Choice](values: Mapping[Choice, Value], tolerance: float) -> Choice:
     """The lowest WAPE. Of all within `tolerance` of it, the one with the WPE closest to 0."""
     best = min(value.wape for value in values.values())
     close = [option for option, value in values.items() if value.wape - best <= tolerance]
