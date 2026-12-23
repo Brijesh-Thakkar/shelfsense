@@ -202,6 +202,12 @@ fit-judge:
 choose-recovery:
 	$(RUN) python -m shelfsense_pipeline.judge choose
 
+# Try every choice of R3 on the tuning days, and write docs/recovery-choices-r3.md. Commit first.
+# It changes no setting either.
+.PHONY: choose-r3
+choose-r3:
+	$(RUN) python -m shelfsense_pipeline.judge choose-r3
+
 # Score every recovery method on days whose truth is known, and write docs/recovery-results.md.
 # Commit first. DAYS=judging also needs CONFIRM=yes REASON="why", and adds a line to
 # docs/judging-log.md. Choices are made on the tuning days only.

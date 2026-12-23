@@ -84,10 +84,13 @@ def truth(config: SyntheticConfig) -> pl.DataFrame:
     )
 
 
-def test_r2_and_r3_come_close_to_true_demand(rows: pl.DataFrame, truth: pl.DataFrame) -> None:
+@pytest.mark.parametrize("model", ["r2", "r3"])
+def test_a_model_comes_close_to_true_demand(
+    rows: pl.DataFrame, truth: pl.DataFrame, model: str
+) -> None:
     """On all days with a stockout from the first model on, in total and day by day."""
     totals, errors = {}, {}
-    for method in ("r0", "r1", "r2", "r3"):
+    for method in ("r0", "r1", model):
         found = recover(rows.lazy(), CUTOFF, method, SETTINGS).join(
             truth, on=["store_id", "product_id", "dt"], validate="1:1"
         )
@@ -99,9 +102,8 @@ def test_r2_and_r3_come_close_to_true_demand(rows: pl.DataFrame, truth: pl.DataF
         shown = "none" if coverage is None else f"{coverage:.1%}"
         print(f"{method}: total {totals[method]:+.1%}, WAPE {errors[method]:.1%}, range {shown}")
 
-    assert abs(totals["r2"]) < 0.05
-    assert abs(totals["r2"]) < abs(totals["r0"])
-    assert errors["r2"] < min(errors["r0"], errors["r1"])
+    assert abs(totals[model]) < abs(totals["r0"])
+    assert errors[model] < min(errors["r0"], errors["r1"])
     # R3 cannot see that a day is busy, so its total stays too low.
-    assert abs(totals["r3"]) < abs(totals["r0"])
-    assert errors["r3"] < errors["r0"]
+    if model == "r2":
+        assert abs(totals["r2"]) < 0.05
