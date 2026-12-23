@@ -67,6 +67,14 @@ class ModelSettings:
 
 
 @dataclass(frozen=True, slots=True)
+class Chosen:
+    """The picks of the tuning days: one option for both models, and a point forecast for each."""
+
+    option: str
+    point: Mapping[str, str]
+
+
+@dataclass(frozen=True, slots=True)
 class ForecastSettings:
     quantiles: Sequence[float]
     interval: Interval
@@ -76,6 +84,7 @@ class ForecastSettings:
     baseline_errors: ErrorSettings
     similar_days: SimilarDays
     model: ModelSettings
+    chosen: Chosen | None
     days_ahead: int
 
     def __post_init__(self) -> None:
@@ -86,6 +95,8 @@ class ForecastSettings:
             raise ValueError("the quantiles must hold the median and both ends of the interval")
         if set(self.cutoffs) != {TUNING, JUDGING}:
             raise ValueError(f"cutoffs needs a list for {TUNING} and one for {JUDGING}")
+        if self.chosen and self.chosen.option not in self.model.options:
+            raise ValueError("the chosen option is not one of the options")
         for cutoffs in self.cutoffs.values():
             if any(late - early != self.days_ahead for early, late in pairwise(cutoffs)):
                 raise ValueError(f"the cutoffs must be {self.days_ahead} days apart")
@@ -110,6 +121,7 @@ def load_forecast_settings(path: Path) -> ForecastSettings:
             "baseline_errors": ErrorSettings(**raw["baseline_errors"]),
             "similar_days": SimilarDays(**similar | {"distance": Range(**similar["distance"])}),
             "model": ModelSettings(**raw["model"]),
+            "chosen": Chosen(**raw["chosen"]) if raw["chosen"] else None,
             "days_ahead": load_feature_settings(path.with_name(FEATURE_SETTINGS.name)).max_horizon,
         }
     )

@@ -69,3 +69,7 @@ model:
     # The number of threads changes the time, and not the result.
     num_threads: 6
     verbosity: -1
+
+# The picks of the tuning days, copied here by hand from docs/forecast-results.md. Until they are here,
+# the judging days cannot be scored. Example: { option: small, point: { b2: median, m1: median } }
+chosen: null
