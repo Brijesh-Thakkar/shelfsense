@@ -102,6 +102,9 @@ docs/      PRD, data profile, model card, threat model, runbooks, decisions
 - `make gate-g2`: judge the method named in `config/recovery.yaml` on days 63 to 90, once. It writes
   `docs/gates/G2.md` and adds a line to `docs/judging-log.md`. Only run it when the owner asks. A
   second run needs `REASON="why"`.
+- `make forecast-tuning`: forecast days 42 to 62 with B0, B1, B2 and M1 and write
+  `docs/forecast-results.md`. Commit first. Never edit that file by hand. A run that stopped goes on
+  where it was. Judging days need `--confirm yes --reason "why"`: only run them when the owner asks.
 - `make synthetic`: build the fake dataset in `.cache/synthetic`. Never report its numbers.
 
 ## Sandbox notes
