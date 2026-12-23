@@ -18,6 +18,7 @@ from shelfsense_pipeline.profile.tiers import TIERS
 from shelfsense_pipeline.recovery.groups import CATEGORY
 from shelfsense_pipeline.recovery.settings import RecoverySettings
 
+JUDGING: Final = "judging"
 TITLES: Final[Mapping[str, str]] = {
     REALISTIC: "Realistic hiding: pretend run-outs",
     RANDOM: "Random hiding, like the official code",
@@ -327,9 +328,12 @@ def render(page: Page) -> str:
         yield markdown_table(
             ["Hiding", "Methods", "Difference", "Interval"], difference_lines(page), text_columns=2
         )
-        yield (
-            f"Gate G2 is not judged here: it needs the judging days. Its rule: {page.gates.g2.rule}"
+        where = (
+            "judged in `docs/gates/G2.md`"
+            if page.label == JUDGING
+            else "not judged here: it needs the judging days"
         )
+        yield f"Gate G2 is {where}. Its rule: {page.gates.g2.rule}"
         yield from bias_section(page)
         yield from realism_section(page)
         yield from counts_section(page)
