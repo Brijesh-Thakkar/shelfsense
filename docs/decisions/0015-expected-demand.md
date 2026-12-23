@@ -50,3 +50,13 @@ blocks start on fixed days, so a later cutoff adds blocks and moves none.
    these values already lean on `mu` where little was seen.
 
 It stops there.
+
+## What the sample costs
+
+Measured once, after the choices were frozen, with realistic hiding on days 43 to 62 and the frozen
+settings. Nothing was chosen by it.
+
+| Series that the model learns from | WAPE | WPE | Coverage |
+| --- | ---: | ---: | ---: |
+| 15,000 | 15.3% | -3.1% | 78.0% |
+| 50,000, all of them | 15.3% | -3.2% | 78.0% |
