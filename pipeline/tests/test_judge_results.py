@@ -11,7 +11,7 @@ from shelfsense_pipeline.judge.results import Plan, Results, judge
 from shelfsense_pipeline.judge.settings import load_judge_settings
 from shelfsense_pipeline.profile.tiers import load_cuts
 from shelfsense_pipeline.recovery.recover import METHODS
-from shelfsense_pipeline.recovery.settings import load_recovery_settings
+from shelfsense_pipeline.recovery.settings import RecoverySettings, load_recovery_settings
 from shelfsense_pipeline.synthetic.generate import Dataset
 
 CONFIG = Path(__file__).parents[2] / "config"
@@ -23,10 +23,12 @@ PLAN = Plan(DAY_ONE, RECOVERY.tuning_days, SETTINGS.cutoffs["tuning"])
 
 
 @pytest.fixture(scope="module")
-def results(tiny: Dataset, tmp_path_factory: pytest.TempPathFactory) -> Results:
+def results(
+    tiny: Dataset, quick: RecoverySettings, tmp_path_factory: pytest.TempPathFactory
+) -> Results:
     folder = tmp_path_factory.mktemp("judge")
     cuts = load_cuts(CONFIG / "tiers.yaml")
-    return judge(tiny.train.lazy(), PLAN, folder, SETTINGS, RECOVERY, cuts, 6)
+    return judge(tiny.train.lazy(), PLAN, folder, SETTINGS, quick, cuts, 6)
 
 
 def test_the_cutoffs_are_the_weeks_of_the_decision() -> None:
@@ -49,11 +51,13 @@ def test_every_method_is_scored_on_the_same_hidden_tuning_days(results: Results)
         assert (first["hidden_hours"] > 0).all()
 
 
-def test_later_days_change_no_score(tiny: Dataset, results: Results, tmp_path: Path) -> None:
+def test_later_days_change_no_score(
+    tiny: Dataset, quick: RecoverySettings, results: Results, tmp_path: Path
+) -> None:
     known = tiny.train.lazy().filter(pl.col("dt") <= "2024-05-28")
     cuts = load_cuts(CONFIG / "tiers.yaml")
 
-    again = judge(known, PLAN, tmp_path, SETTINGS, RECOVERY, cuts, 6)
+    again = judge(known, PLAN, tmp_path, SETTINGS, quick, cuts, 6)
 
     for protocol, scored in results.scored.items():
         for method, days in scored.items():

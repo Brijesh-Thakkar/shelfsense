@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 import yaml
 from shelfsense_pipeline.judge.__main__ import main
+from shelfsense_pipeline.recovery.settings import RecoverySettings
 
 ROOT = Path(__file__).parents[2]
 
@@ -47,8 +48,13 @@ def test_a_gap_that_is_too_large_stops_the_work(
 
 
 @pytest.fixture
-def judged(files: list[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[str]:
-    """The arguments of a run that touches nothing in the repo."""
+def judged(
+    files: list[str], quick: RecoverySettings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> list[str]:
+    """The arguments of a run that touches nothing in the repo. Its models are tiny."""
+    monkeypatch.setattr(
+        "shelfsense_pipeline.judge.__main__.load_recovery_settings", lambda _: quick
+    )
     monkeypatch.setattr("shelfsense_pipeline.judge.__main__.uncommitted", list)
     paths = {"--log": "log.md", "--out": "out.md", "--work": "work"}
     for name, file in paths.items():

@@ -1,13 +1,15 @@
-"""Fixtures shared by the pipeline tests."""
+"""Fixtures and helpers shared by the pipeline tests."""
 
 import hashlib
 import json
 from collections.abc import Callable, Collection, Mapping
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 import polars as pl
 import pytest
+from shelfsense_pipeline.recovery.settings import RecoverySettings, load_recovery_settings
 from shelfsense_pipeline.schema import COUNTED_HOURS, HOURS_PER_DAY, SALES_SCHEMA
 from shelfsense_pipeline.synthetic.config import SyntheticConfig, load_config
 from shelfsense_pipeline.synthetic.files import write_dataset
@@ -15,6 +17,7 @@ from shelfsense_pipeline.synthetic.generate import Dataset, generate
 
 SYNTHETIC_CONFIG = Path(__file__).parents[2] / "config" / "synthetic.yaml"
 REAL_MANIFEST = Path(__file__).parents[2] / "data" / "manifest.json"
+RECOVERY_CONFIG = Path(__file__).parents[2] / "config" / "recovery.yaml"
 
 
 type DayMaker = Callable[..., dict[str, object]]
@@ -52,6 +55,14 @@ def table() -> TableMaker:
         return pl.LazyFrame(list(rows), schema=SALES_SCHEMA, strict=False)
 
     return make
+
+
+@pytest.fixture(scope="session")
+def quick() -> RecoverySettings:
+    """The real settings with tiny models, for tests of the steps around a model."""
+    real = load_recovery_settings(RECOVERY_CONFIG)
+    expected = replace(real.r2.expected, rounds=5)
+    return replace(real, r2=replace(real.r2, expected=expected), r3=replace(real.r3, rounds=5))
 
 
 @pytest.fixture(scope="session")

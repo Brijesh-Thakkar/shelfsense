@@ -15,7 +15,7 @@ from shelfsense_pipeline.judge.results import Plan, Results, judge
 from shelfsense_pipeline.judge.settings import load_judge_settings
 from shelfsense_pipeline.profile.settings import DaySpan
 from shelfsense_pipeline.profile.tiers import load_cuts
-from shelfsense_pipeline.recovery.settings import load_recovery_settings
+from shelfsense_pipeline.recovery.settings import RecoverySettings, load_recovery_settings
 from shelfsense_pipeline.synthetic.generate import Dataset
 
 CONFIG = Path(__file__).parents[2] / "config"
@@ -27,10 +27,12 @@ PLAN = Plan(DAY_ONE, RECOVERY.tuning_days, SETTINGS.cutoffs["tuning"])
 
 
 @pytest.fixture(scope="module")
-def results(tiny: Dataset, tmp_path_factory: pytest.TempPathFactory) -> Results:
+def results(
+    tiny: Dataset, quick: RecoverySettings, tmp_path_factory: pytest.TempPathFactory
+) -> Results:
     folder = tmp_path_factory.mktemp("judge")
     cuts = load_cuts(CONFIG / "tiers.yaml")
-    return judge(tiny.train.lazy(), PLAN, folder, SETTINGS, RECOVERY, cuts, 6)
+    return judge(tiny.train.lazy(), PLAN, folder, SETTINGS, quick, cuts, 6)
 
 
 @pytest.fixture(scope="module")
