@@ -92,17 +92,21 @@ scan-code:
 		--config p/github-actions .
 	python3 scripts/sarif_gate.py .cache/semgrep/report.sarif
 
-# pip-audit has no severity filter, so it fails on any known vulnerability.
+# pip-audit has no severity filter, so it fails on any known vulnerability that is not accepted in
+# .trivyignore.yaml. A bad or expired entry there stops the audit. The accepted findings are in our
+# own packages, so the audit of the scanners gets none.
 PIP_AUDIT := $(SCAN) pip-audit --cache-dir .cache/pip-audit --progress-spinner off \
 	--disable-pip --require-hashes
 .PHONY: audit-python
 audit-python:
 	@mkdir -p .cache/pip-audit
+	uv run --quiet --locked --only-group dev python scripts/accepted_findings.py \
+		.trivyignore.yaml > .cache/pip-audit/accepted.txt
 	uv export --quiet --locked --all-packages --all-groups --no-emit-workspace \
 		--output-file .cache/pip-audit/shelfsense.txt
 	uv export --quiet --locked --project scripts/scanners --no-emit-project \
 		--output-file .cache/pip-audit/scanners.txt
-	$(PIP_AUDIT) -r .cache/pip-audit/shelfsense.txt
+	$(PIP_AUDIT) $$(cat .cache/pip-audit/accepted.txt) -r .cache/pip-audit/shelfsense.txt
 	$(PIP_AUDIT) -r .cache/pip-audit/scanners.txt
 
 .PHONY: audit-node
