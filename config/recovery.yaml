@@ -7,8 +7,8 @@ tuning_days: { first: 43, last: 62 }
 judging_days: { first: 63, last: 90 }
 
 # How much of the last hour before a stockout counts as observed (REC-3), for each method that uses
-# it. Not chosen yet: the tuning days will decide. Until then these are only starting values.
-last_hour_exposure: { r1: 0.75, r2: 0.75 }
+# it. FROZEN: picked on days 43 to 62 by the rule below, see docs/recovery-choices.md. Do not change.
+last_hour_exposure: { r1: 1, r2: 0.75 }
 allowed_last_hour_exposures: [0.5, 0.75, 1]
 # A choice goes to the lowest WAPE. Of all within this distance of it (0.1 percentage points), the
 # one with the WPE closest to 0 wins.
@@ -46,8 +46,9 @@ seeds: [20240328, 20240329, 20240330]
 
 # R2, Gamma-Poisson shrinkage. See docs/decisions/0015 and later.
 r2:
-  # Whether each demand tier has its own k, or all share one. Not chosen yet.
-  trust_by_tier: true
+  # Whether each demand tier has its own k, or all share one. FROZEN: picked on days 43 to
+  # 62, see docs/recovery-choices.md. Do not change.
+  trust_by_tier: false
   # The share of days that the range from `lower` to `upper` should hold.
   interval: 0.8
   # How strongly to trust expected demand (k), by empirical Bayes. See docs/decisions/0016.
