@@ -68,6 +68,20 @@ def test_the_tuning_days_need_no_confirmation(
     assert list((tmp_path / "work").iterdir()) == []
 
 
+def test_the_choices_page_shows_every_option(judged: list[str], tmp_path: Path) -> None:
+    assert main(["choose", *judged]) == 0
+
+    page = (tmp_path / "out.md").read_text(encoding="utf-8")
+    lines = page.splitlines()
+    assert sum(line.startswith("| R1 | none |") for line in lines) == 3
+    assert sum(line.startswith("| R2 | one") for line in lines) == 6
+    assert page.count("**picked**") == 2
+    for part in ("Is expected demand biased?", "| all |", "Real variance", "Days 43 to 62"):
+        assert part in page
+    assert not (tmp_path / "log.md").exists()
+    assert list((tmp_path / "work").iterdir()) == []
+
+
 @pytest.mark.parametrize("extra", [[], ["--confirm", "no"], ["--confirm", "yes"]])
 def test_the_judging_days_are_refused_without_confirmation_and_reason(
     judged: list[str], tmp_path: Path, extra: list[str], capsys: pytest.CaptureFixture[str]
@@ -98,6 +112,6 @@ def test_uncommitted_work_is_refused(
 ) -> None:
     monkeypatch.setattr("shelfsense_pipeline.judge.__main__.uncommitted", lambda: ["config/x"])
 
-    assert main(["recovery", *judged]) == 1
-
-    assert "commit first" in capsys.readouterr().err
+    for command in ("recovery", "choose"):
+        assert main([command, *judged]) == 1
+        assert "commit first" in capsys.readouterr().err

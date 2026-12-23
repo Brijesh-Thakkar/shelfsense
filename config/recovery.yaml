@@ -6,10 +6,13 @@
 tuning_days: { first: 43, last: 62 }
 judging_days: { first: 63, last: 90 }
 
-# How much of the last hour before a stockout counts as observed (REC-3). Not chosen yet: the tuning
-# days will decide. Until then this is only a starting value.
-last_hour_exposure: 0.75
+# How much of the last hour before a stockout counts as observed (REC-3), for each method that uses
+# it. FROZEN: picked on days 43 to 62 by the rule below, see docs/recovery-choices.md. Do not change.
+last_hour_exposure: { r1: 1, r2: 0.75 }
 allowed_last_hour_exposures: [0.5, 0.75, 1]
+# A choice goes to the lowest WAPE. Of all within this distance of it (0.1 percentage points), the
+# one with the WPE closest to 0 wins.
+choice_tolerance: 0.001
 
 # Hours treated as in stock whatever their flag says. Empty: every flag is trusted.
 always_observed_hours: []
@@ -40,3 +43,51 @@ minimum_rows:
 
 # For methods with random draws (REC-4): one draw per seed.
 seeds: [20240328, 20240329, 20240330]
+
+# R2, Gamma-Poisson shrinkage. See docs/decisions/0015 and later.
+r2:
+  # Whether each demand tier has its own k, or all share one. FROZEN: picked on days 43 to
+  # 62, see docs/recovery-choices.md. Do not change.
+  trust_by_tier: false
+  # The share of days that the range from `lower` to `upper` should hold.
+  interval: 0.8
+  # How strongly to trust expected demand (k), by empirical Bayes. See docs/decisions/0016.
+  trust:
+    # Fully in-stock days are split at these hours, which cover the hours when stock runs out.
+    split_hours: [9, 12, 15, 18]
+    # With fewer days than this, a tier uses the k of all days, and all days use `start`. That is
+    # the k of the prototype in PRD section 4.
+    minimum_days: 1000
+    start: 4
+    limits: { min: 0.05, max: 100 }
+  # How the variance grows with expected demand: a line through this many groups of days of equal
+  # size. With fewer days than the minimum, it is a multiple of expected demand.
+  spread: { groups: 20, minimum_days: 1000 }
+  # The model of expected demand. All of this was set before any score was computed.
+  expected:
+    # Target days from this one teach the model. Seven days before it are known, for the lags.
+    first_training_day: 8
+    # The model takes over on this day, after two weeks of training days. Earlier days use a simple
+    # average.
+    first_model_day: 22
+    # A new model is trained this often, on days before the ones that it predicts.
+    days_per_model: 7
+    # The model learns from this many series, always the same ones, and predicts for all.
+    training_series: 15000
+    series_seed: 20240328
+    # Expected demand is never below this, because the formula divides by it.
+    smallest: 0.01
+    rounds: 200
+    # For LightGBM. The Poisson loss gives a mean, not a median.
+    parameters:
+      objective: poisson
+      learning_rate: 0.05
+      num_leaves: 63
+      min_data_in_leaf: 200
+      feature_fraction: 0.8
+      seed: 20240328
+      deterministic: true
+      force_row_wise: true
+      # The number of threads changes the time, and not the result.
+      num_threads: 6
+      verbosity: -1

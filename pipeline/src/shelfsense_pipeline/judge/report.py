@@ -23,6 +23,8 @@ TITLES: Final[Mapping[str, str]] = {
     RANDOM: "Random hiding, like the official code",
     FULL_DAYS: "Full-day stockouts",
 }
+# The better method should be the first of each pair.
+COMPARED: Final = (("r1", "r0"), ("r2", "r0"), ("r2", "r1"))
 NOT_ZERO: Final = ~pl.col("zero_discount")
 
 
@@ -135,12 +137,14 @@ def breakdowns(page: Page, protocol: str) -> Iterator[str]:
 def difference_lines(page: Page) -> Iterator[list[str]]:
     for protocol, scored in page.results.scored.items():
         days = headline(scored)
-        found = page.bootstrap.difference(days["r1"], days["r0"], WAPE)
-        points = [
-            "none" if value is None else f"{value * 100:+.1f}"
-            for value in (found.value, found.low, found.high)
-        ]
-        yield [protocol, points[0], f"{points[1]} to {points[2]}"]
+        for one, other in COMPARED:
+            found = page.bootstrap.difference(days[one], days[other], WAPE)
+            points = [
+                "none" if value is None else f"{value * 100:+.1f}"
+                for value in (found.value, found.low, found.high)
+            ]
+            pair = f"{one.upper()} minus {other.upper()}"
+            yield [protocol, pair, points[0], f"{points[1]} to {points[2]}"]
 
 
 def count_lines(page: Page) -> Iterator[list[str]]:
@@ -170,6 +174,10 @@ def head(page: Page) -> Iterator[str]:
         if page.label == "tuning"
         else "These days are for judging, and every run is listed in `docs/judging-log.md`."
     )
+    exposures = " and ".join(
+        f"{exposure:g} in {method.upper()}"
+        for method, exposure in page.recovery.last_hour_exposure.items()
+    )
     yield (
         f"- **{page.days}.** {use}\n"
         "- **Truth**: total sales of days with no flag in all 24 hours, unless a table says "
@@ -181,8 +189,8 @@ def head(page: Page) -> Iterator[str]:
         f"{page.bootstrap.minimum_stores} stores gets none.\n"
         "- **WPE** above 0 means that recovered demand is too high. Coverage is for methods that "
         "give an interval, and R0 and R1 give none.\n"
-        f"- The hour before a stockout counts for {page.recovery.last_hour_exposure} in R1. This "
-        "value is a start, and is not chosen yet.\n"
+        f"- The hour before a stockout counts for {exposures}. Each method has its own "
+        "value, picked on the tuning days by the same rule (`docs/recovery-choices.md`).\n"
         f"- Dataset revision `{page.revision}`, code at commit `{page.commit}`."
     )
 
@@ -306,15 +314,17 @@ def render(page: Page) -> str:
                 )
             yield f"{page.days}, no flag in all 24 hours."
             yield overall_table(page, headline(scored))
-        yield "## R1 against R0"
+        yield "## The methods against each other"
         yield (
-            f"{page.days}, no flag in all 24 hours. WAPE of R1 minus WAPE of R0, in percentage "
-            "points, with both methods on the same resampled stores. Below 0 means R1 is better."
+            f"{page.days}, no flag in all 24 hours. The WAPE of one method minus that of another, "
+            "in percentage points, on the same resampled stores. Below 0 means that the first one "
+            "is better."
         )
-        yield markdown_table(["Hiding", "Difference", "Interval"], difference_lines(page))
+        yield markdown_table(
+            ["Hiding", "Methods", "Difference", "Interval"], difference_lines(page), text_columns=2
+        )
         yield (
-            "Gate G2 is not judged yet, because no method is chosen. "
-            f"Its rule: {page.gates.g2.rule}"
+            f"Gate G2 is not judged here: it needs the judging days. Its rule: {page.gates.g2.rule}"
         )
         yield from bias_section(page)
         yield from realism_section(page)

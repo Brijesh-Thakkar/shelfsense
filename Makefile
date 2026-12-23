@@ -92,17 +92,21 @@ scan-code:
 		--config p/github-actions .
 	python3 scripts/sarif_gate.py .cache/semgrep/report.sarif
 
-# pip-audit has no severity filter, so it fails on any known vulnerability.
+# pip-audit has no severity filter, so it fails on any known vulnerability that is not accepted in
+# .trivyignore.yaml. A bad or expired entry there stops the audit. The accepted findings are in our
+# own packages, so the audit of the scanners gets none.
 PIP_AUDIT := $(SCAN) pip-audit --cache-dir .cache/pip-audit --progress-spinner off \
 	--disable-pip --require-hashes
 .PHONY: audit-python
 audit-python:
 	@mkdir -p .cache/pip-audit
+	uv run --quiet --locked --only-group dev python scripts/accepted_findings.py \
+		.trivyignore.yaml > .cache/pip-audit/accepted.txt
 	uv export --quiet --locked --all-packages --all-groups --no-emit-workspace \
 		--output-file .cache/pip-audit/shelfsense.txt
 	uv export --quiet --locked --project scripts/scanners --no-emit-project \
 		--output-file .cache/pip-audit/scanners.txt
-	$(PIP_AUDIT) -r .cache/pip-audit/shelfsense.txt
+	$(PIP_AUDIT) $$(cat .cache/pip-audit/accepted.txt) -r .cache/pip-audit/shelfsense.txt
 	$(PIP_AUDIT) -r .cache/pip-audit/scanners.txt
 
 .PHONY: audit-node
@@ -112,6 +116,7 @@ audit-node:
 # Known vulnerabilities in the lock files, and unsafe settings in config files. It scans a copy of
 # the files Git tracks, so it sees the same thing here as in CI. The container image scan arrives
 # with the API Dockerfile in M7.
+# .trivyignore.yaml holds the accepted findings. Trivy reads a YAML list only when it is named.
 .PHONY: scan-files
 scan-files:
 	scripts/install-trivy.sh
@@ -119,6 +124,7 @@ scan-files:
 	git checkout-index --all --prefix=.cache/trivy-input/
 	.cache/bin/trivy filesystem --cache-dir .cache/trivy --quiet --disable-telemetry \
 		--skip-version-check --scanners vuln,misconfig --include-dev-deps \
+		--ignorefile .trivyignore.yaml \
 		--severity HIGH,CRITICAL --exit-code 1 .cache/trivy-input
 
 # Fails on any finding. With GH_TOKEN set it also checks the actions against GitHub's advisories.
@@ -189,6 +195,12 @@ recover-nights:
 .PHONY: fit-judge
 fit-judge:
 	$(RUN) python -m shelfsense_pipeline.judge fit
+
+# Try every choice of R1 and R2 on the tuning days, and write docs/recovery-choices.md. Commit first.
+# It changes no setting: write the picked values in config/recovery.yaml by hand.
+.PHONY: choose-recovery
+choose-recovery:
+	$(RUN) python -m shelfsense_pipeline.judge choose
 
 # Score every recovery method on days whose truth is known, and write docs/recovery-results.md.
 # Commit first. DAYS=judging also needs CONFIRM=yes REASON="why", and adds a line to

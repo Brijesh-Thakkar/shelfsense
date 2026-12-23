@@ -27,8 +27,8 @@ use days between `d` and `cutoff`. That is safe for a forecast made on `cutoff`,
 
 - Each day stands alone. Hour 23 is never "before a stockout", even when hour 0 of the next day is
   flagged. Otherwise a day would change when the next one arrives, which breaks REC-2.
-- The exposure of the hour before a stockout is a setting: 0.5, 0.75 or 1. It is **not chosen yet**.
-  The value in `config/recovery.yaml` is only a start, and the tuning days will decide.
+- The exposure of the hour before a stockout is a setting: 0.5, 0.75 or 1. Each method has its
+  own, picked on the tuning days: 1 for R1 and 0.75 for R2 (`docs/recovery-choices.md`).
 - The flags of the night hours (0 to 5, 22 and 23) are trusted like the others.
 - The history is cut in one place, before any method sees it. The lower limit of actual sales is
   also applied in one place, after every method, so no method can forget it.

@@ -18,10 +18,7 @@ type DayMaker = Callable[..., dict[str, object]]
 type TableMaker = Callable[..., pl.LazyFrame]
 type Measure = Callable[..., tuple[float, float]]
 
-SETTINGS = replace(
-    load_recovery_settings(Path(__file__).parents[2] / "config" / "recovery.yaml"),
-    last_hour_exposure=0.5,
-)
+SETTINGS = load_recovery_settings(Path(__file__).parents[2] / "config" / "recovery.yaml")
 # Hours 8 to 17 hold a tenth of the day each, and the other hours hold nothing.
 SHARES = np.array([[0.1 if 8 <= hour <= 17 else 0.0 for hour in range(24)]])
 # One sale of 1 in each of those hours, so S is easy to count.
@@ -37,11 +34,9 @@ def measure(day: DayMaker, table: TableMaker) -> Measure:
         sales: dict[int, float] | None = None,
     ) -> tuple[float, float]:
         rows = table(day(SALES if sales is None else sales, out=out))
-        settings = replace(
-            SETTINGS, last_hour_exposure=exposure, always_observed_hours=list(always)
-        )
+        settings = replace(SETTINGS, always_observed_hours=list(always))
         history = read_history(rows, date(2024, 3, 28))
-        found = measure_exposure(history, SHARES, np.array([0]), settings)
+        found = measure_exposure(history, SHARES, np.array([0]), exposure, settings)
         return float(found[0][0]), float(found[1][0])
 
     return run
@@ -109,7 +104,11 @@ def test_each_day_uses_the_pattern_of_its_group(day: DayMaker, table: TableMaker
     late = np.eye(24)[[17]]
 
     _, share = measure_exposure(
-        read_history(rows, date(2024, 3, 28)), np.vstack([SHARES, late]), np.array([1, 0]), SETTINGS
+        read_history(rows, date(2024, 3, 28)),
+        np.vstack([SHARES, late]),
+        np.array([1, 0]),
+        0.5,
+        SETTINGS,
     )
 
     assert share == pytest.approx([0, 0.85])

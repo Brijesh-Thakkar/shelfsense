@@ -62,16 +62,14 @@ def to_array(column: pl.Series, series: int, days: int) -> Array:
 
 
 def make_grid(rows: pl.LazyFrame) -> Grid:
+    """Rows as they are in the files, where a day is written as text."""
+    return fill_grid(rows.with_columns(pl.col("dt").str.to_date()))
+
+
+def fill_grid(rows: pl.LazyFrame) -> Grid:
     """Every series needs every day exactly once, as `make validate-data` checks on the files."""
     schema = rows.collect_schema()
-    table = (
-        rows.select(
-            pl.col("dt").str.to_date() if name == "dt" else compact(name, dtype)
-            for name, dtype in schema.items()
-        )
-        .sort(KEY)
-        .collect()
-    )
+    table = rows.select(compact(name, dtype) for name, dtype in schema.items()).sort(KEY).collect()
     if table.is_empty():
         raise ValueError("there are no rows")
     first, last = table.select(first=pl.min("dt"), last=pl.max("dt")).row(0)
@@ -103,3 +101,11 @@ def make_panel(history: pl.LazyFrame, plan: pl.LazyFrame) -> Panel:
     if not panel.history.series.equals(panel.plan.series):
         raise ValueError("the history and the plan must hold the same series")
     return panel
+
+
+def panel_of_known_days(days: pl.LazyFrame) -> Panel:
+    """A panel from days that are already cut and cleaned, and that have a `dt` of type date.
+
+    The plan holds the same days, so the last target day is the last known day.
+    """
+    return Panel(fill_grid(days), fill_grid(days.select(*KEY, *PLAN_COLUMNS)))

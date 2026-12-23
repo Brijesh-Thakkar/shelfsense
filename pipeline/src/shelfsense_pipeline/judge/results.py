@@ -59,6 +59,17 @@ class Results:
     scored: Mapping[str, Mapping[str, pl.DataFrame]]
 
 
+def series_tiers(rows: pl.LazyFrame, day_one: date, tiers: TierCuts, decimals: int) -> pl.DataFrame:
+    """The frozen demand tier of each series, for the tables of the reports."""
+    days = [
+        (day_one + timedelta(days=day - 1)).isoformat()
+        for day in range(tiers.first_day, tiers.last_day + 1)
+    ]
+    return series_levels(rows, days, decimals).select(
+        pl.col(SERIES).cast(pl.Int32), tier=tier(tiers)
+    )
+
+
 def judge(
     rows: pl.LazyFrame,
     plan: Plan,
@@ -73,12 +84,7 @@ def judge(
     rows = rows.filter(pl.col("dt") <= last.isoformat())
     task = Task(rows, plan.day_one, first, last, folder, settings)
 
-    tier_days = [
-        plan.date_of(day).isoformat() for day in range(tiers.first_day, tiers.last_day + 1)
-    ]
-    tier_of = series_levels(rows, tier_days, tier_decimals).select(
-        pl.col(SERIES).cast(pl.Int32), tier=tier(tiers)
-    )
+    tier_of = series_tiers(rows, plan.day_one, tiers, tier_decimals)
     truth, scored = {}, {}
     for name, protocol in PROTOCOLS.items():
         copy = protocol(task)

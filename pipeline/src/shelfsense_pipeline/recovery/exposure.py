@@ -8,7 +8,11 @@ from shelfsense_pipeline.schema import HOURS_PER_DAY
 
 
 def measure_exposure(
-    history: History, shares: Floats, group: Ints, settings: RecoverySettings
+    history: History,
+    shares: Floats,
+    group: Ints,
+    last_hour_exposure: float,
+    settings: RecoverySettings,
 ) -> tuple[Floats, Floats]:
     """S and P of every day. `shares` has a line per group, and `group` is the group of each day.
 
@@ -24,7 +28,7 @@ def measure_exposure(
         out = flagged[:, hour]
         hidden = out.astype(np.float64)
         if hour + 1 < HOURS_PER_DAY:
-            hidden[~out & flagged[:, hour + 1]] = 1 - settings.last_hour_exposure
+            hidden[~out & flagged[:, hour + 1]] = 1 - last_hour_exposure
         hidden_share += hidden * shares[group, hour]
         hidden_sales += out * history.sales[:, hour]
 

@@ -1,0 +1,12 @@
+# The only list of accepted findings. `make scan-files` gives it to Trivy, and `make audit-python`
+# reads it for pip-audit. PRD section 11 allows an entry only when no fix exists and our code cannot
+# reach the flaw. Each entry needs a decision record and a date at most 30 days ahead. From that
+# date on, both scanners fail again.
+vulnerabilities:
+  - id: CVE-2026-92786
+    purls:
+      - pkg:pypi/lightgbm
+    statement: >-
+      No fix exists. The flaw needs a crafted model text, and we only ever use models that we
+      trained in the same process. See docs/decisions/0018-accepted-lightgbm-flaw.md.
+    expired_at: 2027-01-20

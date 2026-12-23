@@ -54,9 +54,7 @@ def run_recover(
     changed = recovered.select((pl.col("recovered") > pl.col("actual_sales")).mean()).item()
     means = recovered.select(pl.col("actual_sales", "recovered").mean()).row(0)
     print(f"Method {options.method}, days 1 to {options.cutoff}: {recovered.height:,} rows")
-    print(
-        f"  exposure of the hour before a stockout: {settings.last_hour_exposure} (not chosen yet)"
-    )
+    print(f"  exposure of the hour before a stockout: {settings.exposure_of(options.method)}")
     print(f"  rows changed: {changed:.2%}")
     print(f"  average daily sales: {means[0]:.4f}")
     print(f"  average recovered demand: {means[1]:.4f}")
@@ -92,7 +90,7 @@ def run_nights(rows: pl.LazyFrame, options: argparse.Namespace, settings: Recove
     trusting = replace(settings, always_observed_hours=settings.night_report_hours)
     tables = []
     for one in (settings, trusting):
-        evidence = weigh(history, one)
+        evidence = weigh(history, one, one.exposure_of("r1"))
         tables.append(to_table(evidence, scale_up(evidence, one)))
     both = pl.DataFrame(
         {name: table["recovered"] for name, table in zip("AB", tables, strict=True)}

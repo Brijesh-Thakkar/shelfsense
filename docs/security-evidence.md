@@ -1,8 +1,9 @@
 # Security evidence
 
 One row for each SEC rule in [the PRD](PRD.md), section 11. A rule with several parts has one row for
-each part. "Done" means that the control exists today, in this repo or its GitHub settings, not that it
-was tried on a deployed site. Everything else is "not started".
+each part. "Done" means that the control exists today, in this repo or its GitHub settings, not that
+it was tried on a deployed site. "Accepted" is a known finding with a decision record and a review
+date. Everything else is "not started".
 
 | Rule | Part | Status | Test or scan | Link |
 | --- | --- | --- | --- | --- |
@@ -43,6 +44,7 @@ was tried on a deployed site. Everything else is "not started".
 | SEC-25 | Protected `production` environment | not started | - | - |
 | SEC-26 | Hardened API container | not started | - | - |
 | SEC-27 | CodeQL, Semgrep, pip-audit, npm audit, Trivy and zizmor on pull requests and weekly | done | Security workflow | [security.yml](../.github/workflows/security.yml) |
+| SEC-27 | One accepted finding, CVE-2026-92786 in LightGBM, review by 2027-01-20 | accepted | [Dates and reasons](../tests/test_accepted_findings.py), [not reachable](../tests/test_lightgbm_guard.py) | [0018](decisions/0018-accepted-lightgbm-flaw.md) |
 | SEC-27 | Trivy scan of the container image (M7) | not started | - | - |
 | SEC-27 | SBOM for each release (M10) | not started | - | - |
 | SEC-28 | Structured logs without personal data | not started | - | - |

@@ -6,7 +6,14 @@ import numpy as np
 import polars as pl
 import pytest
 from shelfsense_pipeline.features.clean import clean
-from shelfsense_pipeline.features.panel import KEY, PLAN_COLUMNS, SERIES, make_grid, make_panel
+from shelfsense_pipeline.features.panel import (
+    KEY,
+    PLAN_COLUMNS,
+    SERIES,
+    make_grid,
+    make_panel,
+    panel_of_known_days,
+)
 from shelfsense_pipeline.synthetic.generate import Dataset
 
 EACH_DAY_ONCE = "every series must have every day exactly once"
@@ -72,3 +79,16 @@ def test_the_history_and_the_plan_need_the_same_series(tiny: Dataset) -> None:
 
     with pytest.raises(ValueError, match="same series"):
         make_panel(tiny.train.lazy(), one_store)
+
+
+def test_a_panel_of_cleaned_days_equals_the_one_made_from_raw_rows(tiny: Dataset) -> None:
+    raw = make_panel(tiny.train.lazy(), tiny.train.lazy())
+    cleaned = clean(tiny.train.lazy()).with_columns(pl.col("dt").str.to_date())
+
+    known = panel_of_known_days(cleaned)
+
+    for one, other in ((raw.history, known.history), (raw.plan, known.plan)):
+        assert (one.first_day, one.days) == (other.first_day, other.days)
+        assert one.values.keys() == other.values.keys()
+        for name, values in one.values.items():
+            assert np.array_equal(values, other.values[name], equal_nan=name == "discount")
