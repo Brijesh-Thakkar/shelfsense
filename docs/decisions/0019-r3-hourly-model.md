@@ -53,6 +53,9 @@ points of it, the one with the WPE closest to 0. Every option is in `docs/recove
   is trained again for it.
 - **Tweedie power**: 1.2, 1.5 or 1.8.
 
+**Picked: exposure 0.5 and power 1.2.** Both are the lowest value that was allowed, so a lower one might
+be better still. REC-3 allows no lower exposure, and no other power was tried after this result.
+
 ## Known limit
 
 Hours in stock are not typical hours. Busy days run out, so the evening hours that R3 learns from come
