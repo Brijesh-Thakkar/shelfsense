@@ -18,9 +18,9 @@ from shelfsense_pipeline.profile.tiers import TIER_CUTS, TierCuts, load_cuts
 from shelfsense_pipeline.schema import HOURS_PER_DAY
 
 RECOVERY_SETTINGS: Final = Path("config/recovery.yaml")
-# The methods that weigh a day by the share of it that was seen.
-SCALING_METHODS: Final = ("r1", "r2")
-# The model of expected demand must stay small.
+# The methods that count only a part of the hour before a stockout as observed.
+EXPOSURE_METHODS: Final = ("r1", "r2", "r3")
+# Every model must stay small.
 MOST_ROUNDS: Final = 200
 
 
@@ -95,9 +95,32 @@ class GammaPoissonSettings:
 
 
 @dataclass(frozen=True, slots=True)
+class HourlySettings:
+    """R3, the model of the sales in one hour."""
+
+    tweedie_power: float
+    allowed_tweedie_powers: Sequence[float]
+    hours_per_day: int
+    most_hours: int
+    sample_seed: int
+    rounds: int
+    parameters: Mapping[str, Any]
+
+    def __post_init__(self) -> None:
+        if self.tweedie_power not in self.allowed_tweedie_powers:
+            allowed = ", ".join(map(str, self.allowed_tweedie_powers))
+            raise ValueError(f"tweedie_power must be one of: {allowed}")
+        if not all(1 < power < 2 for power in self.allowed_tweedie_powers):
+            raise ValueError("a Tweedie power must be between 1 and 2")
+        if not 1 <= self.rounds <= MOST_ROUNDS:
+            raise ValueError(f"rounds must be from 1 to {MOST_ROUNDS}")
+
+
+@dataclass(frozen=True, slots=True)
 class RecoverySettings:
     tuning_days: DaySpan
     judging_days: DaySpan
+    chosen_method: str
     last_hour_exposure: Mapping[str, float]
     allowed_last_hour_exposures: Sequence[float]
     choice_tolerance: float
@@ -110,14 +133,17 @@ class RecoverySettings:
     minimum_rows: MinimumRows
     seeds: Sequence[int]
     r2: GammaPoissonSettings
+    r3: HourlySettings
     features: FeatureSettings
     tiers: TierCuts
     tier_level_decimals: int
 
     def __post_init__(self) -> None:
         """Runs for a changed copy too, so an experiment cannot use a value that is not allowed."""
-        if set(self.last_hour_exposure) != set(SCALING_METHODS):
-            raise ValueError(f"last_hour_exposure needs a value for: {', '.join(SCALING_METHODS)}")
+        if self.chosen_method not in EXPOSURE_METHODS:
+            raise ValueError(f"chosen_method must be one of: {', '.join(EXPOSURE_METHODS)}")
+        if set(self.last_hour_exposure) != set(EXPOSURE_METHODS):
+            raise ValueError(f"last_hour_exposure needs a value for: {', '.join(EXPOSURE_METHODS)}")
         if not set(self.last_hour_exposure.values()) <= set(self.allowed_last_hour_exposures):
             allowed = ", ".join(map(str, self.allowed_last_hour_exposures))
             raise ValueError(f"last_hour_exposure must be one of: {allowed}")
@@ -130,6 +156,8 @@ class RecoverySettings:
             raise ValueError("pattern_lean_days must be above 0")
         if not 0 < self.smallest_share_to_scale <= 1:
             raise ValueError("smallest_share_to_scale must be above 0 and at most 1")
+        if not 1 <= self.r3.hours_per_day * self.judging_days.last <= self.r3.most_hours:
+            raise ValueError(f"R3 may learn from {self.r3.most_hours:,} hours at most")
 
     def exposure_of(self, method: str) -> float:
         """A method that does not weigh days, such as R0, counts the hour in full."""
@@ -158,6 +186,7 @@ def load_recovery_settings(path: Path) -> RecoverySettings:
                     "spread": SpreadSettings(**r2["spread"]),
                 }
             ),
+            "r3": HourlySettings(**raw["r3"]),
             "features": load_feature_settings(path.with_name(FEATURE_SETTINGS.name)),
             "tiers": load_cuts(path.with_name(TIER_CUTS.name)),
             "tier_level_decimals": profile.tier_level_decimals,

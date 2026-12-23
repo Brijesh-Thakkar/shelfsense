@@ -34,13 +34,16 @@ FIRST_DAY = date(2024, 3, 28)
 # Near the start, in the middle, and as late as the kit can go.
 AS_OF_DATES = [FIRST_DAY + timedelta(days=days) for days in (6, 45, 81)]
 SEED = 7
-# The `tiny` data has few series. With the real settings the model of R2 could hardly learn from it,
-# and a model that is nearly constant cannot show a leak.
+# The `tiny` data has few series. With the real settings the models of R2 and R3 could hardly
+# learn from it, and a model that is nearly constant cannot show a leak.
 # So its leaves are small here. A few rounds are enough to react to any changed value.
 MODEL = SETTINGS.r2.expected
 PARAMETERS = {**MODEL.parameters, "min_data_in_leaf": 5, "num_leaves": 15, "learning_rate": 0.3}
+HOURLY = {**SETTINGS.r3.parameters, "min_data_in_leaf": 5, "num_leaves": 15, "learning_rate": 0.3}
 SENSITIVE = replace(
-    SETTINGS, r2=replace(SETTINGS.r2, expected=replace(MODEL, rounds=20, parameters=PARAMETERS))
+    SETTINGS,
+    r2=replace(SETTINGS.r2, expected=replace(MODEL, rounds=20, parameters=PARAMETERS)),
+    r3=replace(SETTINGS.r3, rounds=20, parameters=HOURLY),
 )
 
 
@@ -63,8 +66,14 @@ def test_recovery_does_not_depend_on_later_days(
     assert find_leaks(subject, rows, [as_of], seed=SEED) == []
 
 
-def test_r2_run_on_all_days_is_caught(rows: pl.DataFrame) -> None:
-    """Deliberately leaky, and it exists only here: R2 runs once, on all days."""
+@pytest.mark.parametrize(
+    ("method", "moved"),
+    [("r2", {"recovered", "lower", "upper", "draws"}), ("r3", {"recovered"})],
+)
+def test_a_model_run_on_all_days_is_caught(
+    rows: pl.DataFrame, method: str, moved: set[str]
+) -> None:
+    """Deliberately leaky, and it exists only here: the method runs once, on all days."""
     as_of = AS_OF_DATES[1]
 
     def subject(tables: Tables, requests: pl.DataFrame) -> pl.DataFrame:
@@ -72,14 +81,14 @@ def test_r2_run_on_all_days_is_caught(rows: pl.DataFrame) -> None:
         # Scrambled flags are large numbers. Make them 0 or 1, so that they can be read.
         flags = pl.col("hours_stock_status").list.eval(pl.element() % 2)
         everything = tables.history.lazy().with_columns(flags)
-        found = recover(everything, last_day, "r2", SENSITIVE)
+        found = recover(everything, last_day, method, SENSITIVE)
         return found.filter(pl.col("dt") <= requests["as_of"][0])
 
     leaks = find_leaks(subject, rows, [as_of], seed=SEED)
 
     caught = {leak.check: leak.columns for leak in leaks}
-    assert {"recovered", "lower", "upper", "draws"} <= caught[SCRAMBLED]
-    assert {"recovered", "lower", "upper", "draws"} <= caught[DELETED]
+    assert moved <= caught[SCRAMBLED]
+    assert moved <= caught[DELETED]
 
 
 def test_an_hourly_pattern_learned_from_all_days_is_caught(rows: pl.DataFrame) -> None:

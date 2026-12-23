@@ -1,9 +1,8 @@
-"""Command line: python -m shelfsense_pipeline.judge fit|choose|recovery"""
+"""Command line: python -m shelfsense_pipeline.judge fit|choose|choose-r3|recovery"""
 
 import argparse
 import sys
 from collections.abc import Sequence
-from datetime import UTC, datetime
 from pathlib import Path
 from resource import RUSAGE_SELF, getrusage
 from tempfile import TemporaryDirectory
@@ -19,40 +18,36 @@ from shelfsense_pipeline.gates.evidence import find_commit, uncommitted
 from shelfsense_pipeline.gates.settings import GATE_SETTINGS, load_gate_settings
 from shelfsense_pipeline.judge.base_level import base_levels
 from shelfsense_pipeline.judge.bootstrap import STORE, StoreBootstrap
-from shelfsense_pipeline.judge.choices_report import ChoicesPage, make_choices, render_choices
-from shelfsense_pipeline.judge.choose import try_options
+from shelfsense_pipeline.judge.choices_report import (
+    ChoicesPage,
+    HourlyChoicesPage,
+    make_choices,
+    render_choices,
+    render_hourly_choices,
+    score_options,
+)
+from shelfsense_pipeline.judge.choose import try_hourly, try_options
 from shelfsense_pipeline.judge.compare import compare_run_outs, run_out_table
 from shelfsense_pipeline.judge.copies import PROTOCOLS, REALISTIC, Task
 from shelfsense_pipeline.judge.days import read_days
 from shelfsense_pipeline.judge.fit import Expected, fit_factor
 from shelfsense_pipeline.judge.pretend_stock import pretend_stock
-from shelfsense_pipeline.judge.report import Page, render
-from shelfsense_pipeline.judge.results import Plan, judge, series_tiers
+from shelfsense_pipeline.judge.report import JUDGING, render
+from shelfsense_pipeline.judge.results import series_tiers
+from shelfsense_pipeline.judge.run import TUNING, WORK_FOLDER, record_judging, score_methods
 from shelfsense_pipeline.judge.settings import JUDGE_SETTINGS, load_judge_settings
 from shelfsense_pipeline.profile.settings import PROFILE_SETTINGS, load_profile_settings
 from shelfsense_pipeline.profile.tiers import TIER_CUTS, load_cuts
 from shelfsense_pipeline.recovery.__main__ import find_cutoff
 from shelfsense_pipeline.recovery.settings import RECOVERY_SETTINGS, load_recovery_settings
 
-TUNING: Final = "tuning"
-JUDGING: Final = "judging"
 REPORTS: Final = {
     TUNING: Path("docs/recovery-results.md"),
     JUDGING: Path("docs/recovery-results-judging.md"),
 }
 CHOICES: Final = Path("docs/recovery-choices.md")
+HOURLY_CHOICES: Final = Path("docs/recovery-choices-r3.md")
 JUDGING_LOG: Final = Path("docs/judging-log.md")
-# Git ignores this folder. The hidden rows are deleted after the run.
-WORK_FOLDER: Final = Path(".cache/judge")
-LOG_HEADER: Final = """\
-# Every look at the judging days
-
-Days 63 to 90 are for judging recovery, not for choosing. `make judge-recovery DAYS=judging` adds a
-line here before it runs. Never remove one.
-
-| Date (UTC) | Commit | Reason |
-| --- | --- | --- |
-"""
 
 
 def run_fit(options: argparse.Namespace) -> int:
@@ -77,7 +72,8 @@ def run_fit(options: argparse.Namespace) -> int:
 
 
 def run_choose(options: argparse.Namespace) -> int:
-    """Try every choice of R1 and R2 on the tuning days. It cannot reach the judging days."""
+    """Try every choice on the tuning days: of R3, or of R1 and R2. It cannot reach later days."""
+    hourly = options.command == "choose-r3"
     if changed := uncommitted():
         raise ValueError(f"commit first, so that the scores belong to one commit: {changed}")
     settings, recovery = (
@@ -99,32 +95,40 @@ def run_choose(options: argparse.Namespace) -> int:
     with TemporaryDirectory(dir=options.work) as folder:
         copy = PROTOCOLS[REALISTIC](Task(rows, find_cutoff(1), first, last, Path(folder), settings))
         truth = copy.truth.join(tier_of, on=SERIES, how="left", maintain_order="left")
-        tried = try_options(copy.rows, [*map(find_cutoff, cutoffs)], recovery)
-    page = render_choices(
-        ChoicesPage(
-            choices=make_choices(tried, truth, recovery.choice_tolerance),
-            span=span,
-            cutoffs=cutoffs,
-            commit=commit,
-            bootstrap=StoreBootstrap.draw(truth[STORE], gates.bootstrap, gates.g2.confidence),
-            hours_hidden_groups=settings.hours_hidden_groups,
-            training_series=recovery.r2.expected.training_series,
-        )
-    )
-    out = options.out or CHOICES
+        dates = [*map(find_cutoff, cutoffs)]
+        bootstrap = StoreBootstrap.draw(truth[STORE], gates.bootstrap, gates.g2.confidence)
+        if hourly:
+            scored, values = score_options(try_hourly(copy.rows, dates, recovery), truth)
+            page = render_hourly_choices(
+                HourlyChoicesPage(
+                    scored=scored,
+                    values=values,
+                    tolerance=recovery.choice_tolerance,
+                    span=span,
+                    cutoffs=cutoffs,
+                    commit=commit,
+                    bootstrap=bootstrap,
+                    hours_hidden_groups=settings.hours_hidden_groups,
+                )
+            )
+        else:
+            tried = try_options(copy.rows, dates, recovery)
+            page = render_choices(
+                ChoicesPage(
+                    choices=make_choices(tried, truth, recovery.choice_tolerance),
+                    span=span,
+                    cutoffs=cutoffs,
+                    commit=commit,
+                    bootstrap=bootstrap,
+                    hours_hidden_groups=settings.hours_hidden_groups,
+                    training_series=recovery.r2.expected.training_series,
+                )
+            )
+    out = options.out or (HOURLY_CHOICES if hourly else CHOICES)
     out.write_text(page, encoding="utf-8")
     print(page)
     print(f"Wrote {out}")
     return 0
-
-
-def record_judging(log: Path, commit: str, reason: str) -> None:
-    """Add one line to the log. It is written before the run, so no run can go missing."""
-    if not log.exists():
-        log.write_text(LOG_HEADER, encoding="utf-8")
-    today = datetime.now(UTC).date().isoformat()
-    with log.open("a", encoding="utf-8") as file:
-        file.write(f"| {today} | `{commit}` | {' '.join(reason.replace('|', '/').split())} |\n")
 
 
 def run_recovery(options: argparse.Namespace) -> int:
@@ -146,34 +150,12 @@ def run_recovery(options: argparse.Namespace) -> int:
     )
     gates, manifest = load_gate_settings(GATE_SETTINGS), load_manifest(options.manifest)
     commit = find_commit()
-    span = recovery.judging_days if judging else recovery.tuning_days
-    plan = Plan(find_cutoff(1), span, settings.cutoffs[options.days])
     rows = open_split("train", manifest, options.raw)
     if judging:
         record_judging(options.log, commit, options.reason)
-    options.work.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=options.work) as folder:
-        results = judge(
-            rows,
-            plan,
-            Path(folder),
-            settings,
-            recovery,
-            load_cuts(TIER_CUTS),
-            load_profile_settings(PROFILE_SETTINGS).tier_level_decimals,
-        )
-    stores = results.truth[REALISTIC][STORE]
     page = render(
-        Page(
-            results=results,
-            plan=plan,
-            label=options.days,
-            commit=commit,
-            revision=manifest.revision,
-            gates=gates,
-            settings=settings,
-            recovery=recovery,
-            bootstrap=StoreBootstrap.draw(stores, gates.bootstrap, gates.g2.confidence),
+        score_methods(
+            rows, options.days, settings, recovery, gates, manifest.revision, commit, options.work
         )
     )
     out = options.out or REPORTS[options.days]
@@ -188,7 +170,12 @@ def main(arguments: Sequence[str] | None = None) -> int:
         prog="python -m shelfsense_pipeline.judge",
         description="Judge demand recovery on days whose truth is known.",
     )
-    commands = {"fit": run_fit, "choose": run_choose, "recovery": run_recovery}
+    commands = {
+        "fit": run_fit,
+        "choose": run_choose,
+        "choose-r3": run_choose,
+        "recovery": run_recovery,
+    }
     parser.add_argument("command", choices=commands)
     parser.add_argument("--manifest", type=Path, default=MANIFEST)
     parser.add_argument("--raw", type=Path, default=RAW_FOLDER, help="folder of the real files")

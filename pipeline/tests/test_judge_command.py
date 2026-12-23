@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 import yaml
 from shelfsense_pipeline.judge.__main__ import main
+from shelfsense_pipeline.recovery.settings import RecoverySettings
 
 ROOT = Path(__file__).parents[2]
 
@@ -47,8 +48,13 @@ def test_a_gap_that_is_too_large_stops_the_work(
 
 
 @pytest.fixture
-def judged(files: list[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[str]:
-    """The arguments of a run that touches nothing in the repo."""
+def judged(
+    files: list[str], quick: RecoverySettings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> list[str]:
+    """The arguments of a run that touches nothing in the repo. Its models are tiny."""
+    monkeypatch.setattr(
+        "shelfsense_pipeline.judge.__main__.load_recovery_settings", lambda _: quick
+    )
     monkeypatch.setattr("shelfsense_pipeline.judge.__main__.uncommitted", list)
     paths = {"--log": "log.md", "--out": "out.md", "--work": "work"}
     for name, file in paths.items():
@@ -82,6 +88,18 @@ def test_the_choices_page_shows_every_option(judged: list[str], tmp_path: Path) 
     assert list((tmp_path / "work").iterdir()) == []
 
 
+def test_the_choices_of_r3_have_their_own_page(judged: list[str], tmp_path: Path) -> None:
+    assert main(["choose-r3", *judged]) == 0
+
+    page = (tmp_path / "out.md").read_text(encoding="utf-8")
+    options = [line for line in page.splitlines() if re.match(r"\| 1\.[258] \|", line)]
+    assert len(options) == 9
+    assert page.count("**picked**") == 1
+    assert "| high demand |" in page
+    assert "The judging days were not used" in page
+    assert not (tmp_path / "log.md").exists()
+
+
 @pytest.mark.parametrize("extra", [[], ["--confirm", "no"], ["--confirm", "yes"]])
 def test_the_judging_days_are_refused_without_confirmation_and_reason(
     judged: list[str], tmp_path: Path, extra: list[str], capsys: pytest.CaptureFixture[str]
@@ -112,6 +130,6 @@ def test_uncommitted_work_is_refused(
 ) -> None:
     monkeypatch.setattr("shelfsense_pipeline.judge.__main__.uncommitted", lambda: ["config/x"])
 
-    for command in ("recovery", "choose"):
+    for command in ("recovery", "choose", "choose-r3"):
         assert main([command, *judged]) == 1
         assert "commit first" in capsys.readouterr().err

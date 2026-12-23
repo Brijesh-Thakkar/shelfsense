@@ -6,9 +6,13 @@
 tuning_days: { first: 43, last: 62 }
 judging_days: { first: 63, last: 90 }
 
+# The method that gate G2 judges. Picked on the tuning days, see docs/decisions/0020.
+chosen_method: r2
+
 # How much of the last hour before a stockout counts as observed (REC-3), for each method that uses
-# it. FROZEN: picked on days 43 to 62 by the rule below, see docs/recovery-choices.md. Do not change.
-last_hour_exposure: { r1: 1, r2: 0.75 }
+# it. FROZEN: picked on days 43 to 62 by the rule below, see docs/recovery-choices.md, and
+# docs/recovery-choices-r3.md for R3. Do not change.
+last_hour_exposure: { r1: 1, r2: 0.75, r3: 0.5 }
 allowed_last_hour_exposures: [0.5, 0.75, 1]
 # A choice goes to the lowest WAPE. Of all within this distance of it (0.1 percentage points), the
 # one with the WPE closest to 0 wins.
@@ -91,3 +95,29 @@ r2:
       # The number of threads changes the time, and not the result.
       num_threads: 6
       verbosity: -1
+
+# R3, a LightGBM model of the sales in one hour. See docs/decisions/0019. It trains and predicts in the
+# same blocks of days as the model of expected demand above.
+r3:
+  # The Tweedie loss expects the variance to grow with the mean to this power. FROZEN:
+  # picked on days 43 to 62, see docs/recovery-choices-r3.md. Do not change.
+  tweedie_power: 1.2
+  allowed_tweedie_powers: [1.2, 1.5, 1.8]
+  # The model learns from this many hours of each day, chosen at random from the hours in stock. All
+  # days together must stay below `most_hours`.
+  hours_per_day: 40000
+  most_hours: 10000000
+  sample_seed: 20240331
+  rounds: 200
+  # For LightGBM. The same as for expected demand, except for the loss.
+  parameters:
+    objective: tweedie
+    learning_rate: 0.05
+    num_leaves: 63
+    min_data_in_leaf: 200
+    feature_fraction: 0.8
+    seed: 20240328
+    deterministic: true
+    force_row_wise: true
+    num_threads: 6
+    verbosity: -1

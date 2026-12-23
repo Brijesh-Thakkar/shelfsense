@@ -1,7 +1,7 @@
-"""Try every allowed choice of R1 and R2 on the tuning days, with the realistic test only.
+"""Try every allowed choice of a method on the tuning days, with the realistic test only.
 
 R1 gets the same care as R2, so that R2 has a fair opponent. All choices see the same hidden copy,
-and one k or one per tier share the same expected demand.
+and one k or one per tier share the same expected demand. R3 is tried on its own, by the same rule.
 """
 
 from collections.abc import Iterator, Mapping, Sequence
@@ -13,6 +13,7 @@ import polars as pl
 from shelfsense_pipeline.features.panel import KEY
 from shelfsense_pipeline.recovery.gamma_poisson import Fitted, estimate, fit, learn_belief
 from shelfsense_pipeline.recovery.history import read_history
+from shelfsense_pipeline.recovery.hourly import expect_hidden_sales, fill
 from shelfsense_pipeline.recovery.method import Estimate, Evidence, to_table
 from shelfsense_pipeline.recovery.recover import weigh
 from shelfsense_pipeline.recovery.scaling import scale_up
@@ -22,11 +23,12 @@ from shelfsense_pipeline.recovery.spread import by_level
 
 @dataclass(frozen=True, slots=True)
 class Option:
-    """One set of choices. R1 has no k, so `trust_by_tier` is None for it."""
+    """One set of choices. Only R2 has `trust_by_tier`, and only R3 has a Tweedie `power`."""
 
     method: str
     exposure: float
     trust_by_tier: bool | None = None
+    power: float | None = None
 
     @property
     def k(self) -> str:
@@ -99,6 +101,31 @@ def try_options(rows: pl.LazyFrame, cutoffs: Sequence[date], settings: RecoveryS
         fitted=fitted_last,
         last_sales=last_sales,
     )
+
+
+def try_hourly(
+    rows: pl.LazyFrame, cutoffs: Sequence[date], settings: RecoverySettings
+) -> dict[Option, pl.DataFrame]:
+    """The answers of R3 by option. The models of one power serve every exposure."""
+    answers: dict[Option, list[pl.DataFrame]] = {}
+    done = date.min
+    for cutoff in cutoffs:
+        history = read_history(rows, cutoff)
+        weighed = {
+            exposure: weigh(history, settings, exposure)
+            for exposure in settings.allowed_last_hour_exposures
+        }
+        for power in settings.r3.allowed_tweedie_powers:
+            changed = replace(settings, r3=replace(settings.r3, tweedie_power=power))
+            # Any of them will do, because the models do not depend on the exposure of R3.
+            hidden = expect_hidden_sales(next(iter(weighed.values())), changed)
+            for exposure, evidence in weighed.items():
+                table = to_table(evidence, fill(evidence, hidden, exposure, changed))
+                answers.setdefault(Option("r3", exposure, power=power), []).append(
+                    table.filter(pl.col("dt") > done).select(*KEY, "recovered", "lower", "upper")
+                )
+        done = cutoff
+    return {option: pl.concat(parts) for option, parts in answers.items()}
 
 
 def pick(values: Mapping[Option, Value], tolerance: float) -> Option:

@@ -2,15 +2,25 @@
 
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import polars as pl
 import pytest
-from shelfsense_pipeline.judge.choose import Option, Tried, Value, bias_table, pick, try_options
+from shelfsense_pipeline.judge.choose import (
+    Option,
+    Tried,
+    Value,
+    bias_table,
+    pick,
+    try_hourly,
+    try_options,
+)
 from shelfsense_pipeline.judge.copies import PROTOCOLS, REALISTIC, Copy, Task
 from shelfsense_pipeline.judge.settings import load_judge_settings
 from shelfsense_pipeline.judge.weekly import recover_weekly
-from shelfsense_pipeline.recovery.settings import load_recovery_settings
+from shelfsense_pipeline.recovery import hourly
+from shelfsense_pipeline.recovery.settings import RecoverySettings, load_recovery_settings
 from shelfsense_pipeline.synthetic.generate import Dataset
 
 CONFIG = Path(__file__).parents[2] / "config"
@@ -51,6 +61,29 @@ def test_the_frozen_settings_give_the_same_answers_as_their_option(
     option = Option(method, SETTINGS.exposure_of(method), by_tier)
 
     assert recover_weekly(copy.rows, CUTOFFS, method, SETTINGS).equals(tried.answers[option])
+
+
+def test_every_choice_of_r3_is_tried_and_exposures_share_their_models(
+    copy: Copy, quick: RecoverySettings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    trained: list[float] = []
+
+    def spy(*arguments: Any) -> Any:
+        trained.append(arguments[-1].tweedie_power)
+        return real(*arguments)
+
+    real = hourly.train
+    monkeypatch.setattr(hourly, "train", spy)
+    found = try_hourly(copy.rows, CUTOFFS, quick)
+
+    powers, exposures = quick.r3.allowed_tweedie_powers, quick.allowed_last_hour_exposures
+    assert set(found) == {
+        Option("r3", exposure, power=power) for exposure in exposures for power in powers
+    }
+    # Four blocks up to day 49 and six up to day 62, once for each power.
+    assert [trained.count(power) for power in powers] == [10, 10, 10]
+    frozen = Option("r3", quick.exposure_of("r3"), power=quick.r3.tweedie_power)
+    assert recover_weekly(copy.rows, CUTOFFS, "r3", quick).equals(found[frozen])
 
 
 def test_the_lowest_wape_wins_unless_a_close_one_is_less_biased() -> None:

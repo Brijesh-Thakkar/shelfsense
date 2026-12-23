@@ -1,5 +1,6 @@
 """TEST-3: on synthetic data the true hourly pattern is known, and so is demand on full days."""
 
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
@@ -17,7 +18,9 @@ from shelfsense_pipeline.synthetic.demand import hour_shares
 from shelfsense_pipeline.synthetic.generate import generate
 
 CONFIG = Path(__file__).parents[2] / "config"
-SETTINGS = load_recovery_settings(CONFIG / "recovery.yaml")
+FROZEN = load_recovery_settings(CONFIG / "recovery.yaml")
+# R3 learns from fewer hours here, to save time. The other methods keep their settings.
+SETTINGS = replace(FROZEN, r3=replace(FROZEN.r3, hours_per_day=2000))
 CUTOFF = date(2024, 6, 25)
 # The share of one hour in one day varies by about 0.15, so an average of 1,000 days is still off by
 # about 0.005 by chance. Smaller groups are too noisy to judge one by one.
@@ -81,10 +84,13 @@ def truth(config: SyntheticConfig) -> pl.DataFrame:
     )
 
 
-def test_r2_comes_close_to_true_demand(rows: pl.DataFrame, truth: pl.DataFrame) -> None:
+@pytest.mark.parametrize("model", ["r2", "r3"])
+def test_a_model_comes_close_to_true_demand(
+    rows: pl.DataFrame, truth: pl.DataFrame, model: str
+) -> None:
     """On all days with a stockout from the first model on, in total and day by day."""
     totals, errors = {}, {}
-    for method in ("r0", "r1", "r2"):
+    for method in ("r0", "r1", model):
         found = recover(rows.lazy(), CUTOFF, method, SETTINGS).join(
             truth, on=["store_id", "product_id", "dt"], validate="1:1"
         )
@@ -96,6 +102,8 @@ def test_r2_comes_close_to_true_demand(rows: pl.DataFrame, truth: pl.DataFrame) 
         shown = "none" if coverage is None else f"{coverage:.1%}"
         print(f"{method}: total {totals[method]:+.1%}, WAPE {errors[method]:.1%}, range {shown}")
 
-    assert abs(totals["r2"]) < 0.05
-    assert abs(totals["r2"]) < abs(totals["r0"])
-    assert errors["r2"] < min(errors["r0"], errors["r1"])
+    assert abs(totals[model]) < abs(totals["r0"])
+    assert errors[model] < min(errors["r0"], errors["r1"])
+    # R3 cannot see that a day is busy, so its total stays too low.
+    if model == "r2":
+        assert abs(totals["r2"]) < 0.05

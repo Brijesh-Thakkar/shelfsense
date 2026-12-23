@@ -91,8 +91,15 @@ docs/      PRD, data profile, model card, threat model, runbooks, decisions
 - `make judge-recovery DAYS=tuning`: score every recovery method on days 43 to 62 and write
   `docs/recovery-results.md`. Commit first. Never edit that file by hand. `DAYS=judging` needs
   `CONFIRM=yes REASON="why"` and is logged in `docs/judging-log.md`: only run it when the owner asks.
+- `make choose-r3`: try every choice of R3 on days 43 to 62 and write `docs/recovery-choices-r3.md`.
+  About 19 minutes and 4.9 GB. Commit first. The picks are frozen.
 - `make gate-g1`: run gate G1 on the real data and write `docs/gates/G1.md`. It fails if any check
   fails or if work is not committed, so commit first. Never edit that file by hand.
+- `make rehearse-g2`: run every step of gate G2 on the tuning days. It writes to `.cache/rehearsal`
+  only. Commit first.
+- `make gate-g2`: judge the method named in `config/recovery.yaml` on days 63 to 90, once. It writes
+  `docs/gates/G2.md` and adds a line to `docs/judging-log.md`. Only run it when the owner asks. A
+  second run needs `REASON="why"`.
 - `make synthetic`: build the fake dataset in `.cache/synthetic`. Never report its numbers.
 
 ## Sandbox notes
