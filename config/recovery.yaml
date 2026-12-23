@@ -6,6 +6,9 @@
 tuning_days: { first: 43, last: 62 }
 judging_days: { first: 63, last: 90 }
 
+# The method that gate G2 judges. Picked on the tuning days, see docs/decisions/0020.
+chosen_method: r2
+
 # How much of the last hour before a stockout counts as observed (REC-3), for each method that uses
 # it. FROZEN: picked on days 43 to 62 by the rule below, see docs/recovery-choices.md, and
 # docs/recovery-choices-r3.md for R3. Do not change.

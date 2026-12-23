@@ -59,6 +59,7 @@ def test_a_method_that_does_not_weigh_days_counts_the_hour_in_full() -> None:
     [
         ({"last_hour_exposure": dict.fromkeys(EXPOSURE_METHODS, 0.6)}, "one of: 0.5, 0.75, 1"),
         ({"last_hour_exposure": {"R1": 1}}, "needs a value for: r1, r2, r3"),
+        ({"chosen_method": "r0"}, "one of: r1, r2, r3"),
         ({"always_observed_hours": [24]}, "from 0 to 23"),
         ({"night_report_hours": [-1]}, "from 0 to 23"),
         ({"store_clusters": 0}, "at least 1"),

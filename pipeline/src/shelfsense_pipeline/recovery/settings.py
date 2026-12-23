@@ -120,6 +120,7 @@ class HourlySettings:
 class RecoverySettings:
     tuning_days: DaySpan
     judging_days: DaySpan
+    chosen_method: str
     last_hour_exposure: Mapping[str, float]
     allowed_last_hour_exposures: Sequence[float]
     choice_tolerance: float
@@ -139,6 +140,8 @@ class RecoverySettings:
 
     def __post_init__(self) -> None:
         """Runs for a changed copy too, so an experiment cannot use a value that is not allowed."""
+        if self.chosen_method not in EXPOSURE_METHODS:
+            raise ValueError(f"chosen_method must be one of: {', '.join(EXPOSURE_METHODS)}")
         if set(self.last_hour_exposure) != set(EXPOSURE_METHODS):
             raise ValueError(f"last_hour_exposure needs a value for: {', '.join(EXPOSURE_METHODS)}")
         if not set(self.last_hour_exposure.values()) <= set(self.allowed_last_hour_exposures):
