@@ -24,7 +24,10 @@ TITLES: Final[Mapping[str, str]] = {
     FULL_DAYS: "Full-day stockouts",
 }
 # The better method should be the first of each pair.
-COMPARED: Final = (("r1", "r0"), ("r2", "r0"), ("r2", "r1"))
+COMPARED: Final = (
+    *(("r1", "r0"), ("r2", "r0"), ("r2", "r1")),
+    *(("r3", "r0"), ("r3", "r1"), ("r2", "r3")),
+)
 NOT_ZERO: Final = ~pl.col("zero_discount")
 
 
@@ -174,7 +177,7 @@ def head(page: Page) -> Iterator[str]:
         if page.label == "tuning"
         else "These days are for judging, and every run is listed in `docs/judging-log.md`."
     )
-    exposures = " and ".join(
+    exposures = ", ".join(
         f"{exposure:g} in {method.upper()}"
         for method, exposure in page.recovery.last_hour_exposure.items()
     )
@@ -188,9 +191,10 @@ def head(page: Page) -> Iterator[str]:
         f"{len(page.bootstrap.times):,} resamples of whole stores. A group with fewer than "
         f"{page.bootstrap.minimum_stores} stores gets none.\n"
         "- **WPE** above 0 means that recovered demand is too high. Coverage is for methods that "
-        "give an interval, and R0 and R1 give none.\n"
+        "give an interval. R0, R1 and R3 give none.\n"
         f"- The hour before a stockout counts for {exposures}. Each method has its own "
-        "value, picked on the tuning days by the same rule (`docs/recovery-choices.md`).\n"
+        "value, picked on the tuning days by the same rule (`docs/recovery-choices.md` and "
+        "`docs/recovery-choices-r3.md`).\n"
         f"- Dataset revision `{page.revision}`, code at commit `{page.commit}`."
     )
 
