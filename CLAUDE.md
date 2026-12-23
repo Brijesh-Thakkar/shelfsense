@@ -5,6 +5,8 @@ range, turns the range into daily order quantities for each store, and tests in 
 those orders are better. It must run end to end on free hosting. `docs/PRD.md` is the source of
 truth: if this file and the PRD disagree, stop and ask.
 
+docs/release-1.md says what release 1 leaves out. Where it differs from the PRD, it wins.
+
 ## Repo layout
 
 Folders appear when their milestone starts. Do not create empty placeholders or stub modules.
