@@ -78,7 +78,7 @@ def test_the_basis_says_where_expected_demand_came_from(recovered: pl.DataFrame)
 
 
 def test_the_first_day_gets_the_answer_of_r1(tiny: Dataset, recovered: pl.DataFrame) -> None:
-    exposure = {"r1": SETTINGS.exposure_of("r2"), "r2": SETTINGS.exposure_of("r2")}
+    exposure = {**SETTINGS.last_hour_exposure, "r1": SETTINGS.exposure_of("r2")}
     settings = replace(SETTINGS, last_hour_exposure=exposure)
     scaled = recover(tiny.train.lazy(), CUTOFF, "r1", settings)
 
