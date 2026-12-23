@@ -1,6 +1,6 @@
 # 0020: What is frozen before the judging run of gate G2
 
-Date: 2026-12-23. Status: proposed, waits for the owner's review. **Written before this code scored
+Date: 2026-12-23. Status: accepted by the owner on 2026-12-23. **Written before this code scored
 any method on days 63 to 90.** Nothing below may change after that run.
 
 One earlier look exists. PRD section 4 reports a quick prototype of R2 on days 63 to 90, before this repo
