@@ -1,0 +1,71 @@
+# Settings for the forecasts. See docs/decisions/0022 to 0024. All of this was set before any forecast
+# was scored.
+
+# From PRD section 5. Every forecast is these seven quantiles of a day's demand.
+quantiles: [0.05, 0.10, 0.25, 0.50, 0.75, 0.90, 0.95]
+# The two quantiles that make the 80% range.
+interval: { lower: 0.10, upper: 0.90 }
+
+# A cutoff is the last known day, counted from 1. It forecasts the seven days after it.
+# Choices are made on the tuning cutoffs, days 42 to 62. The judging cutoffs, days 63 to 90, are the
+# four validation folds, and need a written reason.
+cutoffs:
+  tuning: [41, 48, 55]
+  judging: [62, 69, 76, 83]
+
+# One number per forecast, for WAPE and WPE: the median, or the plain average of the seven quantiles.
+# The lowest WAPE wins. Of all within this distance of it (0.5 percentage points), the one with the
+# WPE closest to 0 wins.
+point_tolerance: 0.005
+
+# Where the WPE of M1 should be on days without a stockout. From gate G3 in PRD section 14.
+expected_wpe: { min: -0.03, max: 0.05 }
+
+# B0 and B1 give one number. Their quantiles add the quantiles of their own earlier errors.
+baseline_errors:
+  # Forecasts made on this many days before the cutoff give the errors.
+  days: 28
+  # No forecast is made before this day, because B1 needs some history.
+  first_day: 14
+  # With fewer errors than this in a tier and horizon, those of all tiers are used.
+  minimum: 100
+
+# B1, Similar Scenario Average. All numbers are from the official code, see docs/decisions/0022.
+similar_days:
+  # The distance grows by 1 for every this many days back in time.
+  days_per_step: 5
+  # Added when both days are of the same kind, or are both free or both not.
+  same: -3
+  # Added when a free day is compared with a target day that is not free.
+  free_for_working: 3
+  distance: { min: 1, max: 18 }
+  smallest_average: 0.001
+  # The official code treats these days of the Labour Day holiday as working days.
+  treated_as_working: [2024-05-02, 2024-05-03, 2024-05-04]
+
+# M1 and B2: one LightGBM model per quantile. Both use exactly these settings.
+model:
+  # The models learn from this many series, the same for M1 and B2, and predict for all.
+  training_series: 15000
+  series_seed: 20240401
+  # Each row of M1 learns from one of the three random draws of R2, picked with this seed.
+  draw_seed: 20240402
+  rounds: 300
+  # The settings that are compared, on the tuning days only. The lowest pinball loss wins, averaged
+  # over M1 and B2, so that neither is favoured.
+  options:
+    small: { num_leaves: 31 }
+    medium: { num_leaves: 63 }
+    large: { num_leaves: 127 }
+  # Shared by all options.
+  parameters:
+    objective: quantile
+    learning_rate: 0.05
+    min_data_in_leaf: 200
+    feature_fraction: 0.8
+    seed: 20240328
+    deterministic: true
+    force_row_wise: true
+    # The number of threads changes the time, and not the result.
+    num_threads: 6
+    verbosity: -1

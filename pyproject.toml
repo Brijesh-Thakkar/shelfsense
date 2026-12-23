@@ -63,7 +63,7 @@ branch = true
 source_pkgs = ["shelfsense_pipeline", "shelfsense_api"]
 
 [tool.coverage.report]
-# TEST-1: 80% overall. `make check-python` also asks for 90% on recovery. Add quantile order, order
+# TEST-1: 80% overall. `make check-python` also asks for 90% on recovery, its judge and the forecasts. Add order
 # rules, stock ageing and cost sums there when that code exists.
 fail_under = 80
 show_missing = true
