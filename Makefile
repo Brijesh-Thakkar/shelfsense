@@ -112,6 +112,7 @@ audit-node:
 # Known vulnerabilities in the lock files, and unsafe settings in config files. It scans a copy of
 # the files Git tracks, so it sees the same thing here as in CI. The container image scan arrives
 # with the API Dockerfile in M7.
+# .trivyignore.yaml holds the accepted findings. Trivy reads a YAML list only when it is named.
 .PHONY: scan-files
 scan-files:
 	scripts/install-trivy.sh
@@ -119,6 +120,7 @@ scan-files:
 	git checkout-index --all --prefix=.cache/trivy-input/
 	.cache/bin/trivy filesystem --cache-dir .cache/trivy --quiet --disable-telemetry \
 		--skip-version-check --scanners vuln,misconfig --include-dev-deps \
+		--ignorefile .trivyignore.yaml \
 		--severity HIGH,CRITICAL --exit-code 1 .cache/trivy-input
 
 # Fails on any finding. With GH_TOKEN set it also checks the actions against GitHub's advisories.
