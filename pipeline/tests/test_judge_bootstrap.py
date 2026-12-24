@@ -76,3 +76,16 @@ def test_a_store_without_days_in_the_group_is_left_out_of_its_resamples() -> Non
 
     assert np.isnan(make(settings).resample(one_store, WAPE)).any()
     assert [score.low, score.high] == pytest.approx([0.1, 0.1])
+
+
+def test_a_caller_can_bring_its_own_metrics() -> None:
+    truth = pl.col("truth")
+    share = {"small": ((truth < 5).cast(pl.Float64), truth.is_not_null().cast(pl.Float64))}
+    bootstrap = StoreBootstrap.draw(METHOD["store_id"], SETTINGS, 0.95, share)
+
+    # One day of the two in store 1, and none in store 2.
+    score = bootstrap.score(METHOD, "small")
+
+    assert score.value == pytest.approx(1 / 3)
+    assert [score.low, score.high] == pytest.approx([0, 1 / 2])
+    assert bootstrap.difference(METHOD, METHOD, "small") == Score(0, 0, 0)

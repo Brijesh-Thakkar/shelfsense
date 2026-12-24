@@ -17,7 +17,7 @@ check-python: lint-python
 	uv lock --check
 	$(RUN) mypy
 	$(RUN) pytest
-	$(RUN) coverage report --include='*/recovery/*,*/judge/*' --fail-under=90
+	$(RUN) coverage report --include='*/recovery/*,*/judge/*,*/forecast/*' --fail-under=90
 
 lint-python:
 	$(RUN) ruff check
@@ -234,6 +234,13 @@ gate-g2:
 .PHONY: rehearse-g2
 rehearse-g2:
 	POLARS_MAX_THREADS=2 $(RUN) python -m shelfsense_pipeline.gates g2 --days tuning
+
+# Make and score the forecasts of B0, B1, B2 and M1 on the tuning days, and write
+# docs/forecast-results.md. Commit first. Finished parts are kept in .cache/forecast, so a run that
+# stopped goes on where it was. The judging days are refused without a written reason.
+.PHONY: forecast-tuning
+forecast-tuning:
+	POLARS_MAX_THREADS=4 $(RUN) python -m shelfsense_pipeline.forecast --days tuning
 
 # Fake data with known true demand, for tests and the local demo. Never a source of results.
 .PHONY: synthetic
