@@ -246,7 +246,7 @@ forecast-tuning:
 # docs/why-in-stock-scores-mislead.md, and fails when the weights are not good enough.
 .PHONY: explain-scoring
 explain-scoring:
-	POLARS_MAX_THREADS=4 $(RUN) python -m shelfsense_pipeline.forecast.explain
+	POLARS_MAX_THREADS=1 $(RUN) python -m shelfsense_pipeline.forecast.explain
 
 # Fake data with known true demand, for tests and the local demo. Never a source of results.
 .PHONY: synthetic

@@ -20,5 +20,6 @@ largest_perfect_wpe: 0.05
 harder_follows_busy_days: 0.5
 
 # Worlds that are made at the same time, and the threads of each. They change the time only.
-workers: 3
-threads: 4
+# The tables are small, so more threads for one model do not make it faster.
+workers: 6
+threads: 1

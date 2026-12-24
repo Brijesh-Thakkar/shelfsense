@@ -163,11 +163,22 @@ def make_world(
     config = replace(config, seed=seed, stock=replace(config.stock, follows_busy_days=follows))
     data = generate(config, np.random.default_rng(seed))
     forecast = load_forecast_settings(FORECAST_SETTINGS)
-    faster = replace(
-        forecast.model,
-        parameters={**forecast.model.parameters, "num_threads": settings.threads},
+    recovery = load_recovery_settings(RECOVERY_SETTINGS)
+    expected, threads = recovery.r2.expected, {"num_threads": settings.threads}
+    # The threads change the time, and not the result.
+    recipe = Settings(
+        replace(
+            forecast,
+            model=replace(forecast.model, parameters={**forecast.model.parameters, **threads}),
+        ),
+        replace(
+            recovery,
+            r2=replace(
+                recovery.r2,
+                expected=replace(expected, parameters={**expected.parameters, **threads}),
+            ),
+        ),
     )
-    recipe = Settings(replace(forecast, model=faster), load_recovery_settings(RECOVERY_SETTINGS))
     cutoffs = [*forecast.cutoffs[TUNING], *forecast.cutoffs[JUDGING]]
     pieces = Pieces.of(work, code_of(MAKER), recipe.recipe, repr(config))
     run = Run(
