@@ -1,0 +1,24 @@
+# The proof that in-stock scores mislead, on synthetic data, where true demand is known. All of this
+# was set before the first run. See docs/decisions/0026.
+
+# Fake shops from config/synthetic.yaml. One whole dataset for each seed.
+size: small
+seeds: [20240328, 11, 12]
+# The settings of M1 and B2, picked on the real tuning days (docs/forecast-results.md).
+option: medium
+# The perfect forecast takes its quantiles from this many random days per series and day.
+draws: 500
+draw_seed: 20240403
+
+# The weights are good enough if both hold on every seed. The order of these models by pinball loss
+# is the order by true demand, and the WPE of the perfect forecast is at most this far from 0.
+ordered: [b1, b2, m1]
+largest_perfect_wpe: 0.05
+
+# A harder world, where the shop half knows which days will be busy, so the assumption of the weights
+# does not hold. It is reported, and decides nothing.
+harder_follows_busy_days: 0.5
+
+# Worlds that are made at the same time, and the threads of each. They change the time only.
+workers: 3
+threads: 4
