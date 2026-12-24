@@ -53,3 +53,9 @@ def forecast_metrics(levels: Sequence[float], interval: Interval) -> Metrics:
         COVERAGE_HIGH: share(pl.when(known).then(inside).otherwise(upper >= TRUTH)),
         **{below(level): share(pl.col(column(level)) >= TRUTH) for level in levels},
     }
+
+
+def weighted(metrics: Metrics) -> Metrics:
+    """The same scores, where each day counts as much as its `weight`."""
+    weight = pl.col("weight")
+    return {name: (above * weight, below * weight) for name, (above, below) in metrics.items()}
