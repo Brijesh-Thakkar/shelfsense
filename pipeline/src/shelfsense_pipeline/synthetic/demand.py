@@ -1,5 +1,6 @@
 """True demand by series, day and hour: what customers wanted, before any stockout."""
 
+from collections.abc import Sequence
 from datetime import date
 
 import numpy as np
@@ -50,15 +51,22 @@ def hour_shares(config: DemandConfig) -> Floats:
     return shares
 
 
+def draw_busy_days(
+    shape: tuple[int, int], config: DemandConfig, rng: np.random.Generator
+) -> Floats:
+    """A random factor per series and day, 1 on average. Nobody can know it beforehand."""
+    return rng.gamma(config.day_shape, 1 / config.day_shape, shape)
+
+
 def draw_demand(
     expected: Floats,
+    busy_day: Floats,
     shares: Floats,
     config: DemandConfig,
     quantity: QuantityConfig,
     rng: np.random.Generator,
 ) -> Ints:
     """True demand in units, by series, day and hour. The average is the expected demand."""
-    busy_day = rng.gamma(config.day_shape, 1 / config.day_shape, expected.shape)
     hourly = (expected * busy_day)[:, :, None] * shares
     busy_hour = rng.gamma(config.hour_shape, 1 / config.hour_shape, hourly.shape)
     steps_per_item = quantity.units_per_item / quantity.units_per_step
@@ -72,3 +80,29 @@ def add_uneven_amounts(
     uneven_day = rng.random(demand.shape[:2]) < config.uneven_day_share
     extra = rng.integers(1, quantity.units_per_step, demand.shape)
     return demand + extra * (uneven_day[:, :, None] & (demand > 0))
+
+
+def draw_quantiles(
+    expected: Floats,
+    levels: Sequence[float],
+    draws: int,
+    config: DemandConfig,
+    quantity: QuantityConfig,
+    rng: np.random.Generator,
+) -> Floats:
+    """The quantiles of a day's demand, for someone who knows how demand is made but not its luck.
+
+    One line per value of `expected`, from that many random days each. It is the perfect forecast.
+    """
+    shares = hour_shares(config)
+    found = []
+    # In parts, because every draw holds 24 hours.
+    for part in np.array_split(expected, max(len(expected) // 250, 1)):
+        same = np.repeat(part[:, None], draws, axis=1)
+        demand = draw_demand(
+            same, draw_busy_days(same.shape, config, rng), shares, config, quantity, rng
+        )
+        days = add_uneven_amounts(demand, config, quantity, rng).sum(axis=2)
+        found.append(np.quantile(days, levels, axis=1).T)
+    quantiles: Floats = np.concatenate(found) / quantity.units_per_item
+    return quantiles

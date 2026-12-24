@@ -7,6 +7,7 @@ import polars as pl
 import pytest
 from shelfsense_pipeline.schema import OUT_OF_STOCK, SALES_SCHEMA
 from shelfsense_pipeline.synthetic.config import SyntheticConfig
+from shelfsense_pipeline.synthetic.demand import draw_quantiles
 from shelfsense_pipeline.synthetic.generate import Dataset, generate
 from shelfsense_pipeline.synthetic.summary import summarise
 from shelfsense_pipeline.synthetic.types import Floats
@@ -133,3 +134,21 @@ def test_the_seed_decides_everything(tiny: Dataset, tiny_config: SyntheticConfig
         table: pl.DataFrame = getattr(tiny, name)
         assert table.equals(getattr(same, name))
         assert not table.equals(getattr(other, name))
+
+
+def test_the_perfect_forecast_holds_the_right_share_of_days(
+    tiny: Dataset, tiny_config: SyntheticConfig
+) -> None:
+    levels = [0.1, 0.5, 0.9]
+    rng = np.random.default_rng(1)
+
+    quantiles = draw_quantiles(
+        tiny.expected.ravel(), levels, 200, tiny_config.demand, tiny_config.quantity, rng
+    )
+
+    demand = tiny.true_demand["demand_amount"].to_numpy()
+    assert demand.mean() == pytest.approx(tiny.expected.mean(), rel=0.05)
+    # Demand comes in steps, so a few days lie exactly on a quantile.
+    below, at_most = demand[:, None] < quantiles, demand[:, None] <= quantiles
+    assert (below.mean(axis=0) - 0.03 < levels).all()
+    assert (at_most.mean(axis=0) + 0.03 > levels).all()

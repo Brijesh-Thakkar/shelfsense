@@ -10,6 +10,7 @@ from shelfsense_pipeline.synthetic.config import SyntheticConfig
 from shelfsense_pipeline.synthetic.demand import (
     add_uneven_amounts,
     day_factors,
+    draw_busy_days,
     draw_demand,
     draw_levels,
     expect_daily,
@@ -72,7 +73,9 @@ def test_drawn_demand_averages_to_what_was_expected(tiny_config: SyntheticConfig
     quantity, shares = tiny_config.quantity, hour_shares(tiny_config.demand)
     expected = np.full((200, 100), 1.5)
 
-    demand = draw_demand(expected, shares, tiny_config.demand, quantity, np.random.default_rng(0))
+    rng = np.random.default_rng(0)
+    busy_day = draw_busy_days(expected.shape, tiny_config.demand, rng)
+    demand = draw_demand(expected, busy_day, shares, tiny_config.demand, quantity, rng)
 
     items = demand / quantity.units_per_item
     assert demand.shape == (200, 100, 24)

@@ -11,6 +11,7 @@ from shelfsense_pipeline.synthetic.config import SyntheticConfig
 from shelfsense_pipeline.synthetic.demand import (
     add_uneven_amounts,
     day_factors,
+    draw_busy_days,
     draw_demand,
     draw_levels,
     expect_daily,
@@ -23,15 +24,21 @@ from shelfsense_pipeline.synthetic.promotions import (
 )
 from shelfsense_pipeline.synthetic.stock import draw_deliveries, draw_leaks, sell_until_empty
 from shelfsense_pipeline.synthetic.tables import list_rows, sales_table, true_demand_table
+from shelfsense_pipeline.synthetic.types import Floats
 
 
 @dataclass(frozen=True, slots=True)
 class Dataset:
-    """What the pipeline may see (`train` and `eval`), and the answers (`true_demand`)."""
+    """What the pipeline may see (`train` and `eval`), and the answers (`true_demand`).
+
+    `expected` is the demand that the generator itself expects: one line per series, one column per
+    day, in the order of `true_demand`.
+    """
 
     train: pl.DataFrame
     eval: pl.DataFrame
     true_demand: pl.DataFrame
+    expected: Floats
 
 
 def generate(config: SyntheticConfig, rng: np.random.Generator) -> Dataset:
@@ -45,7 +52,10 @@ def generate(config: SyntheticConfig, rng: np.random.Generator) -> Dataset:
     levels = draw_levels(series, config.demand, rng)
     factors = day_factors(days, config.calendar.train_days, config.demand)
     expected = expect_daily(levels, factors, discounts, config.demand)
-    demand = draw_demand(expected, hour_shares(config.demand), config.demand, config.quantity, rng)
+    busy_day = draw_busy_days(levels.shape + factors.shape, config.demand, rng)
+    demand = draw_demand(
+        expected, busy_day, hour_shares(config.demand), config.demand, config.quantity, rng
+    )
     demand = add_uneven_amounts(demand, config.demand, config.quantity, rng)
 
     deliveries = draw_deliveries(expected, config.stock, config.quantity, rng)
@@ -71,4 +81,5 @@ def generate(config: SyntheticConfig, rng: np.random.Generator) -> Dataset:
         train=observed.filter(is_train),
         eval=observed.filter(~is_train),
         true_demand=true_demand_table(rows, demand, config.quantity),
+        expected=expected,
     )
