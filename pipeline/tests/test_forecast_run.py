@@ -60,7 +60,7 @@ def test_a_run_that_starts_again_makes_only_what_is_missing(
     assert said == []
 
 
-def test_another_commit_never_uses_old_pieces(make: RunMaker, said: list[str]) -> None:
+def test_other_code_never_uses_old_pieces(make: RunMaker, said: list[str]) -> None:
     make("one").make_baselines(41)
     said.clear()
 
@@ -88,3 +88,12 @@ def test_b2_never_gets_recovered_demand(tiny: Dataset, quick: RecoverySettings) 
         forecast_learned(known, B2, pl.DataFrame(), ["small"], settings)
     with pytest.raises(ValueError, match="M1 needs recovered demand"):
         forecast_learned(known, M1, None, ["small"], settings)
+
+
+def test_only_what_makes_a_forecast_is_in_its_recipe(quick: RecoverySettings) -> None:
+    recipe = Settings(FORECAST, quick).recipe
+
+    scoring = replace(FORECAST, chosen=None, point_tolerance=1.0, cutoffs=FORECAST.cutoffs)
+    assert Settings(scoring, quick).recipe == recipe
+    fewer = replace(FORECAST, model=replace(FORECAST.model, rounds=7))
+    assert Settings(fewer, quick).recipe != recipe

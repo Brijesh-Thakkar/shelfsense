@@ -27,6 +27,8 @@ B2: Final = "b2"
 M1: Final = "m1"
 BASELINES: Final = (B0, B1)
 LEARNED: Final = (B2, M1)
+# The code that makes forecasts: this module, and all that it imports.
+MAKER: Final = "shelfsense_pipeline.forecast.run"
 # The order of the tables.
 MODELS: Final = (*BASELINES, *LEARNED)
 
@@ -35,6 +37,15 @@ MODELS: Final = (*BASELINES, *LEARNED)
 class Settings:
     forecast: ForecastSettings
     recovery: RecoverySettings
+
+    @property
+    def recipe(self) -> tuple[object, ...]:
+        """All that decides a forecast before calibration. What only scores it is not here."""
+        made = self.forecast
+        return (
+            *(made.quantiles, made.days_ahead, made.model),
+            *(made.baseline_errors, made.similar_days, self.recovery),
+        )
 
 
 def forecast_baselines(

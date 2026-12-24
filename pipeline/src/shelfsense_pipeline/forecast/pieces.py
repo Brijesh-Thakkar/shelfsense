@@ -1,6 +1,6 @@
 """Finished parts of a long run, kept as Parquet, so that a crash does not start over.
 
-Git ignores the folder. A part is only used again for the same commit, data and settings.
+Git ignores the folder. A part is only used again for the same code, data and settings.
 """
 
 import hashlib
@@ -15,10 +15,10 @@ class Pieces:
     folder: Path
 
     @classmethod
-    def of(cls, work: Path, commit: str, *inputs: object) -> Pieces:
-        """`inputs` is everything next to the code that decides the result, as plain settings."""
+    def of(cls, work: Path, code: str, *inputs: object) -> Pieces:
+        """`code` comes from `origin.code_of`. `inputs` is all else that decides the result."""
         digest = hashlib.sha256(repr(inputs).encode()).hexdigest()
-        folder = work / f"{commit[:12]}-{digest[:12]}"
+        folder = work / f"{code[:12]}-{digest[:12]}"
         folder.mkdir(parents=True, exist_ok=True)
         return cls(folder)
 

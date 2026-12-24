@@ -13,10 +13,11 @@ import polars as pl
 from shelfsense_pipeline.dataset.files import MANIFEST, RAW_FOLDER, DatasetError, open_split
 from shelfsense_pipeline.dataset.manifest import load_manifest
 from shelfsense_pipeline.forecast.metrics import forecast_metrics
+from shelfsense_pipeline.forecast.origin import code_of
 from shelfsense_pipeline.forecast.pieces import Pieces
 from shelfsense_pipeline.forecast.report import Page, render
 from shelfsense_pipeline.forecast.results import score_forecasts
-from shelfsense_pipeline.forecast.run import M1, Run, Settings
+from shelfsense_pipeline.forecast.run import M1, MAKER, Run, Settings
 from shelfsense_pipeline.forecast.settings import (
     FORECAST_SETTINGS,
     JUDGING,
@@ -74,7 +75,9 @@ def score_all(options: argparse.Namespace) -> None:
         record_judging(options.log, commit, f"Forecast: {options.reason}")
 
     cutoffs = forecast.cutoffs[options.days]
-    pieces = Pieces.of(options.work, commit, settings, manifest.files["train"].sha256)
+    pieces = Pieces.of(
+        options.work, code_of(MAKER), settings.recipe, manifest.files["train"].sha256
+    )
     tried = [frozen.option] if frozen else list(forecast.model.options)
     run = Run(rows, find_cutoff(1), tried, settings, pieces, lambda text: print(text, flush=True))
     run.make(cutoffs)
