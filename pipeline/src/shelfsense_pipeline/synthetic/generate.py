@@ -58,7 +58,9 @@ def generate(config: SyntheticConfig, rng: np.random.Generator) -> Dataset:
     )
     demand = add_uneven_amounts(demand, config.demand, config.quantity, rng)
 
-    deliveries = draw_deliveries(expected, config.stock, config.quantity, rng)
+    # With 0, as in the normal data, the shop knows no more than what is expected.
+    foreseen = expected * busy_day**config.stock.follows_busy_days
+    deliveries = draw_deliveries(foreseen, config.stock, config.quantity, rng)
     sales, out_of_stock = sell_until_empty(demand, deliveries)
     sales = sales + draw_leaks(out_of_stock, config.stock, config.quantity, rng)
 

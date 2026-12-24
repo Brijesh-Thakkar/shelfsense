@@ -1,5 +1,6 @@
 """The finished `tiny` dataset must follow every rule of the real files."""
 
+from dataclasses import replace
 from datetime import date
 
 import numpy as np
@@ -152,3 +153,21 @@ def test_the_perfect_forecast_holds_the_right_share_of_days(
     below, at_most = demand[:, None] < quantiles, demand[:, None] <= quantiles
     assert (below.mean(axis=0) - 0.03 < levels).all()
     assert (at_most.mean(axis=0) + 0.03 > levels).all()
+
+
+def test_stock_can_follow_the_busy_days(tiny: Dataset, tiny_config: SyntheticConfig) -> None:
+    """Then busy days run out less often, and the same demand sells more."""
+    stock = replace(tiny_config.stock, follows_busy_days=1)
+    rng = np.random.default_rng(tiny_config.seed)
+
+    other = generate(replace(tiny_config, stock=stock), rng)
+
+    assert other.true_demand.equals(tiny.true_demand)
+
+    def busy_days_out(data: Dataset) -> float:
+        demand = data.true_demand["demand_amount"].to_numpy()[: tiny.expected.size]
+        ratio = (demand / tiny.expected.ravel()).reshape(tiny.expected.shape)[:, :90]
+        flagged = data.train["stock_hour6_22_cnt"].to_numpy() > 0
+        return float(flagged[ratio.ravel() > 1.3].mean())
+
+    assert busy_days_out(other) < busy_days_out(tiny) - 0.1

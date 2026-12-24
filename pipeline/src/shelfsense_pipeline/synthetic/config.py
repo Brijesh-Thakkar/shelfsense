@@ -87,6 +87,7 @@ class QuantityConfig:
 class StockConfig:
     cover_median: float
     cover_spread: float
+    follows_busy_days: float
     empty_morning_share: float
     restock_share: float
     restock_first_hour: int
