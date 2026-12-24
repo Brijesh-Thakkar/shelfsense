@@ -8,6 +8,39 @@ g2:
   confidence: 0.95
   largest_wpe: 0.05
 
+g3:
+  rule: >-
+    M1 beats B1 and B2 on pinball loss, with a 95% store-bootstrap interval of the difference that
+    excludes zero. The 80% range covers 77% to 83% of in-stock days overall, and 70% to 90% in every
+    tier and horizon group with at least 1,000 rows. WPE is between -3% and +5% on in-stock days.
+  model: m1
+  beats: [b1, b2]
+  confidence: 0.95
+  coverage: { min: 0.77, max: 0.83 }
+  group_coverage: { min: 0.70, max: 0.90 }
+  group_rows: 1000
+  wpe: { min: -0.03, max: 0.05 }
+
+# A second check beside G3. It never replaces G3, and passing it does not mean that G3 passed. It was
+# added after G3's rule looked failed on the tuning days. See docs/decisions/0025.
+demand_check:
+  rule: >-
+    On weighted in-stock days: M1 beats B1 and B2 on weighted pinball loss, with a 95%
+    store-bootstrap interval that excludes zero. The weighted coverage of M1's 80% range is 75% to
+    85%. The weighted WPE of M1, with the mean of its quantiles, is closer to zero than that of B2
+    with the same kind of mean.
+  model: m1
+  beats: [b1, b2]
+  confidence: 0.95
+  coverage: { min: 0.75, max: 0.85 }
+  less_biased_than: b2
+  # An in-stock day counts 1 / P(stock would have lasted for a demand this high).
+  weights:
+    # Sales are divided by the average of the medians of these models, and by at least this much.
+    scale_of: [b2, m1]
+    smallest_scale: 0.05
+    largest_weight: 20
+
 # Every interval comes from resampling whole stores, because days of one store are alike.
 bootstrap:
   resamples: 2000
