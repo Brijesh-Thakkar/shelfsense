@@ -7,7 +7,7 @@ description = "Security scanners for `make security` and CI, never installed as 
 requires-python = ">=3.15,<3.16"
 dependencies = [
     "pip-audit==2.10.1",
-    "semgrep==1.189.0",
+    "semgrep==1.190.0",
     "zizmor==1.33.1",
 ]
 
